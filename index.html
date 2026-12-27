@@ -3129,7 +3129,8 @@ document.addEventListener('visibilitychange',()=>{
  if(document.hidden){if(wifi.live||state==='lan')wifi.background();else if(state==='race')pause();if(ac?.state==='running')ac.suspend().catch(()=>{})}
  else{last=performance.now();if(ac?.state==='suspended')ac.resume().catch(()=>{})}
 });
-window.onblur=()=>{keys={};fingers={};if(state==='race'&&!wifi.live)pause()};
+let menuRelease=null;
+window.onblur=()=>{menuRelease=null;keys={};fingers={};if(state==='race'&&!wifi.live)pause()};
 function pointer(e,first){
  if(split.active)return;
  if(transfer.open||e.target!==canvas&&first)return;
@@ -3138,7 +3139,11 @@ function pointer(e,first){
  if(state==='match'&&match.phase==='aim'&&x>=174&&x<=466&&y>46&&y<218){
   match.aim=clamp(x-320-match.play.wind,-140,140);match.manual=true;matchAction();return
  }
- for(let z of buttons)if(x>=z.x&&x<z.x+z.w&&y>=z.y&&y<z.y+z.h){z.fn();buttons=[];return}
+ for(let z of buttons)if(x>=z.x&&x<z.x+z.w&&y>=z.y&&y<z.y+z.h){
+   // Touch fullscreen needs a trusted pointer-up gesture, not pointer-down.
+   if(z.onRelease){menuRelease={id:e.pointerId,button:z};return}
+   z.fn();buttons=[];return
+  }
  }
  if(state!=='race'||wifi.confirm)return;
  gesture(e,x,first)
@@ -3146,10 +3151,16 @@ function pointer(e,first){
 window.onpointerdown=e=>pointer(e,true);
 window.onpointermove=e=>{if(e.pointerId in fingers)pointer(e,false)};
 window.onpointerup=e=>{
+ if(menuRelease?.id===e.pointerId){
+  const z=menuRelease.button;menuRelease=null;
+  const b=canvas.getBoundingClientRect(),x=(e.clientX-b.left)*640/b.width,y=(e.clientY-b.top)*360/b.height;
+  if(state==='home'&&x>=z.x&&x<z.x+z.w&&y>=z.y&&y<z.y+z.h){z.fn();buttons=[]}
+  return
+ }
  if(transfer.open)return;
  sound();enableTilt();lift(e)
 };
-window.onpointercancel=e=>{delete fingers[e.pointerId]};
+window.onpointercancel=e=>{if(menuRelease?.id===e.pointerId)menuRelease=null;delete fingers[e.pointerId]};
 canvas.oncontextmenu=e=>e.preventDefault();
 // Freeze the scene once behind menus instead of projecting 160,000 road pixels
 // every frame while the player is paused or reading their lap times.
@@ -8662,7 +8673,7 @@ const titleScene=(()=>{
  function navigate(dir){
   if(leaving||!buttons.length)return;
   const idx=max(0,padFocus),n=2+Number(split.available)+Number(wifi.available);
-  const top=Array.from({length:n},(_,i)=>i),bottom=buttons.length===n+3?[n,n+2,n+1]:[n,n+1];
+  const top=Array.from({length:n},(_,i)=>i),bottom=buttons.map((_,i)=>i).slice(n).sort((a,b)=>buttons[a].x-buttons[b].x);
   const row=idx<n?top:bottom;
   let to=idx;
   if(dir===14||dir===15)to=row[clamp(row.indexOf(idx)+(dir===15?1:-1),0,row.length-1)];
@@ -8880,6 +8891,8 @@ const titleScene=(()=>{
     g.beginPath();g.arc(u,-5,3.8,0,tau);g.fill();
     g.beginPath();g.arc(u,7,5.3,Math.PI,tau);g.fill()
    }
+  }else if(kind==='fullscreen'){
+   g.stroke(new Path2D(fullscreenActive()?'M-9 -3H-3V-9M3 -9V-3H9M9 3H3V9M-3 9V3H-9':'M-9 -3V-9H-3M3 -9H9V-3M9 3V9H3M-3 9H-9V3'))
   }else if(kind==='controller'){
    g.stroke(new Path2D('M-5 -5H5Q8 -5 9 -1L11 5Q11 9 7 7L4 4H-4L-7 7Q-11 9 -11 5L-9 -1Q-8 -5 -5 -5ZM-7 0H-3M-5 -2V2M4 1H4.1M7 -1H7.1'))
   }else g.stroke(new Path2D('M-9 -3H8L4 -7M9 3H-8L-4 7'));
@@ -8887,7 +8900,7 @@ const titleScene=(()=>{
  }
  function mode(x,y,w,h,label,kind,fn){
   const i=buttons.length,main=i<2||kind==='duo'||kind==='wifi',selected=lit===i;
-  buttons.push({x,y,w,h,fn});
+  buttons.push({x,y,w,h,fn,onRelease:kind==='fullscreen'});
   g.save();g.translate(x+w/2,y+h/2-(selected?1.6:0));g.transform(1,0,-.185,1,0,0);
   const cut=main?6:4,a=w/2-3,b=h/2;
   const rim=new Path2D();
@@ -8926,6 +8939,26 @@ const titleScene=(()=>{
   }
   g.restore()
  }
+ const fullscreenActive=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+ let fullscreenNotice='',fullscreenNoticeDetail='',fullscreenNoticeUntil=0;
+ function fullscreenMessage(first,second){
+  fullscreenNotice=first;fullscreenNoticeDetail=second;fullscreenNoticeUntil=t+5;
+ }
+ function toggleFullscreen(){
+  const root=document.documentElement,active=fullscreenActive();
+  const method=active?(document.exitFullscreen||document.webkitExitFullscreen):(root.requestFullscreen||root.webkitRequestFullscreen);
+  const unsupported=()=>{
+   if(/iPhone|iPod/.test(navigator.userAgent)||navigator.standalone){
+    fullscreenMessage('FULLSCREEN ON iPHONE','In Safari, Share → Add to Home Screen, then open the game.');
+   }else fullscreenMessage('FULLSCREEN UNAVAILABLE','Open the game in a browser that supports fullscreen.');
+  };
+  if(!method||!active&&document.fullscreenEnabled===false&&!root.webkitRequestFullscreen){unsupported();return}
+  const failed=()=>{
+   if(!active&&!document.fullscreenEnabled&&!root.webkitRequestFullscreen)unsupported();
+   else fullscreenMessage('FULLSCREEN NOT AVAILABLE','Tap the button directly or open the game in your browser.');
+  };
+  try{const request=method.call(active?document:root);if(request&&request.catch)request.catch(failed)}catch{failed()}
+ }
  function controls(exit){
   g.save();g.translate(0,exit*108);
   wash(g,0,243,W,117,['#090c2800','#090c2891','#070c27ee']);
@@ -8944,9 +8977,21 @@ const titleScene=(()=>{
    mode(325,273,190,43,'QUICK RACE','race',quick)
   }
   let other=unlocked()>0;
-  mode(other?139:200,324,116,25,'SETTINGS','options',()=>go('options'));
-  mode(other?385:324,324,116,25,'CONTROLLER','controller',openPadHelp);
-  if(other)mode(255,324,130,25,'FAMILY STORIES','switch',openFamily);
+  if(isTV){
+   mode(other?139:200,324,116,25,'SETTINGS','options',()=>go('options'));
+   mode(other?385:324,324,116,25,'CONTROLLER','controller',openPadHelp);
+   if(other)mode(255,324,130,25,'FAMILY STORIES','switch',openFamily);
+  }else{
+   const small=[['SETTINGS','options',()=>go('options'),116],[fullscreenActive()?'EXIT FULLSCREEN':'FULLSCREEN','fullscreen',toggleFullscreen,130],['CONTROLLER','controller',openPadHelp,116]];
+   if(other)small.push(['FAMILY STORIES','switch',openFamily,130]);
+   let x=(W-small.reduce((sum,v)=>sum+v[3],0)-8*(small.length-1))/2;
+   for(const [label,kind,fn,width] of small){mode(x,324,width,25,label,kind,fn);x+=width+8}
+   if(t<fullscreenNoticeUntil){
+    panel(117,225,406,39,'#101c37ee','#79d9ff');
+    text(fullscreenNotice,320,231,11,gold,'center',false,389);
+    text(fullscreenNoticeDetail,320,247,9,white,'center',false,389)
+   }
+  }
   g.restore();
   if(leaving)buttons=[]
  }
