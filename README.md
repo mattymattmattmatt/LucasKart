@@ -1,13 +1,17 @@
-# LucasKart
+# LucasKart 2.9 — Road to the AFL
 
-LucasKart is a browser-based kart racing game, with support for racing on mobile devices.
+[Play LucasKart](https://mattymattmattmatt.github.io/LucasKart/)
 
-## Web release
+Browser edition with mobile controls and multiplayer crossplay. Up to eight racers can join a room.
 
-The web build will be published through GitHub Pages once the game files have been added to this repository.
+## Play
 
-For a static deployment, publish the contents of the web distribution from the root of the `main` branch. The entry point is `index.html`.
+- Open the game in your browser (Safari on iPhone, or Chrome on Android).
+- Choose Wi-Fi Race to host or join a room. Browser-hosted rooms require internet access for their connection service.
+- On the Android APK, hosting a local Wi-Fi race and sharing its invite QR is a separate option.
 
-## Multiplayer
+## Deployment
 
-Browser-hosted multiplayer requires internet access for connection services. Android-hosted local Wi-Fi races are a separate option.
+GitHub Pages publishes the root of `main`. The web distribution is `index.html`, `art.js`, `sound.js` and `peerjs.min.js`. These files should remain together.
+
+The Android APK and Overdrive are separate releases.
