@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="au.longbaygames.lucaskart" android:versionCode="30" android:versionName="2.13">
+    package="au.longbaygames.lucaskart" android:versionCode="31" android:versionName="2.14">
     <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="35"/>
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>

@@ -2462,7 +2462,7 @@ const powers=[
  ['BABY BOOM','Toss two bouncing baby dolls ahead.','BB'],
  ['GOLDEN FOOTY','Kick a spinning drop punt at the next kart.','LU'],
  ['NUGGET STORM','Spray crispy nuggets across the bend.','6'],
- ['LIGHTS OUT','Bounce a hot bulb down the track. One hit blacks out a rival’s view.','DARK'],
+ ['LIGHTS OUT','Bounce a bulb off the rails to black out a rival.','DARK'],
  ['GIFT WRAP','Wrap the next rival in ribbon.','BOX'],
  ['BIG BOUNCE','Bounce a basketball through the field.','B'],
  ['ROCKET RIDE','Blast straight through the pack.','GO'],
@@ -4967,7 +4967,7 @@ function weaponSound(id){
  // Play the signature recording first. The shorter cues below double as
  // fallbacks for items used while the effects bank is still loading.
  const signatures={0:152,8:133,11:130,13:123,14:124,21:126,22:127,1:52,2:78,3:76,4:53,5:77,7:54,9:55,10:56,12:75,15:79,17:58,18:49,19:125,20:57,23:74};
- const gain=({0:.62,8:.8,11:.62,21:.28,22:.53})[id]??.55;
+ const gain=({0:.9,8:.8,11:.62,21:.28,22:.53})[id]??.55;
  if(signatures[id]&&playTake(signatures[id],gain,.94+rand(.12)))return;
  const accents={16:45};
  if(accents[id])playTake(accents[id],.44,.93+rand(.14));
@@ -5001,7 +5001,7 @@ function weaponSound(id){
 function impactSound(id,level=.62){
  if(!ac||muted)return;
  if(id===8){if(prefs.fx&&!playTake(135,level,.95+rand(.1))){hiss(fxBus,ac.currentTime,5200,.12,.24);note(fxBus,ac.currentTime,2600,.3,'sine',.05,2300)}return}
- if(id===0){if(prefs.fx&&!playTake(154,level,.95+rand(.1)))for(let j=0;j<6;j++)hiss(fxBus,ac.currentTime+j*.06,900+j*160,.05,.2);return}
+ if(id===0){if(prefs.fx&&!playTake(154,level*1.25,.95+rand(.1)))for(let j=0;j<6;j++)hiss(fxBus,ac.currentTime+j*.06,900+j*160,.05,.2);return}
  if(takes.has(22)){hitFoley(id);return}
  let freq=[160,95,180,350,88,410,135,264,825,530,110,330,740,988,280,660,500,950,480,82,165,540,220,220,116][id];
  tone(freq,.24,'triangle',.2,freq*.32);
@@ -7262,7 +7262,7 @@ const bud=(()=>{
   let d=r;for(const c of cars)if(c===me||split.active&&c.player)d=min(d,abs(gap(s,c.s)));
   return 1-d/r
  }
- function call(c){if(nearDriver(c.s,190))playTake(152,.34,.95+rand(.1))}
+ function call(c){if(nearDriver(c.s,190))playTake(152,.45,.95+rand(.1))}
  // Runs on every device in a room, between snapshots as well.
  function step(q,dt){
   const seat=q.prey;
@@ -7277,7 +7277,7 @@ const bud=(()=>{
   const fore=at>.4,side=fore?1.2:1.7,ahead=fore?6:1;
   for(const j of [-1,1])sparks.push({kind:'spark',print:1,s:q.s+ahead*size+j*1.1,x:q.x+j*side*size,ds:0,dx:0,up:0,age:0,life:.75});
   if(!fore)sparks.push({kind:'spark',dusty:1,s:q.s-4,x:q.x,ds:q.v*.25,dx:rand(10)-5,up:7,age:0,life:.38});
-  const close=near(q.s,230);if(close>.04)playTake(153,.36*close**1.5,(fore?1.12:.92)+rand(.08))
+  const close=near(q.s,230);if(close>.04)playTake(153,.6*close**1.5,(fore?1.12:.92)+rand(.08))
  }
  // Nobody caught: he skids to a stop in a puff of dust.
  function leave(q){
@@ -7340,7 +7340,7 @@ const bud=(()=>{
  function tagged(c){
   if(c===me&&!shotPose||c.done)return;
   const q=shots.find(q=>q.id===0&&q.prey===c&&gap(c.s,q.s)<430);if(!q)return;
-  const k=abs(g.getTransform().a)/pixel||1,r=max(4.4,8.5/k)*(1+.12*sin(t*13)),y=-22-r-1.2*abs(sin(t*6.5));
+  const k=abs(g.getTransform().a)/pixel||1,r=max(4.4,8.5/k)*(1+.12*sin(t*13)),tag=c.player&&(split.active||wifi.live)?13/k:0,y=-22-r-tag-1.2*abs(sin(t*6.5));
   glow(g,0,y,r*2.3,r*2.3,'#6181ff',.75);oval(0,y,r*1.32,r*1.32,navy);oval(0,y,r*1.14,r*1.14,'#6181ff');paw(g,0,y+r*.08,r*.86,white)
  }
  // The rival in his sights gets the footy's warning, with an arrow back to him.
@@ -7751,9 +7751,10 @@ function idleDriver(id,x,y,height){
  switch(id){
  case 17:prop(23,37,84-36*abs(bob),23);break
  case 0:{
-  // Bud laps the card, there and back, a paw's width from the edge.
-  const lap=mod(time,3.6)/1.8,back=lap>=1,u=lap%1,px=(back?1-u:u)*170-85;
-  bud.cat(g,px,91,1.72,(back?-1:1)*(u<.12||u>.88?1.05:1.6),floor(mod(u*170/(bud.stride*1.72)*1.05,1)*10));break
+  // Bud rides on his shoulder: a slow breath, a look about, now and then a swipe.
+  const cycle=mod(time,5.2),swat=cycle>3.7&&cycle<4.5,look=cycle<1.9?2.36:2.86,by=77+.9*flow;
+  glow(g,-37,by-13,30,27,'#8fb2ff',.62);
+  bud.cat(g,-37+(swat?.8*sin(time*31):0),by-(swat?1.6*abs(sin(time*23)):0),1.75*(1+.012*bob),look,swat?15+floor(cycle*9)%2:10);break
  }
  case 1:{
   let hop=max(0,sin(beat*.7));prop(1,-36,81-hop*8,33,time*.32,-.15*hop);
