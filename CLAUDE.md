@@ -2,7 +2,7 @@
 
 ## Start here
 
-Run `python3 tools/restore_archives.py` from the repository root. This verifies SHA-256 hashes, reassembles every original archive and reference build into `.recovered-builds/`, and supplies missing source/assets to the edition folders without overwriting edits. Archive parts are ordinary Git files; no Codex session is needed. Keep signing credentials outside the repo. The final Android signing keys themselves are **not** in this repository or the recovered ZIPs.
+Run `python3 tools/restore_archives.py` from the repository root. This verifies SHA-256 hashes, downloads every original archive and reference build from [GitHub Releases](https://github.com/mattymattmattmatt/LucasKart/releases/tag/source-handoff-2026-12-28) into `.recovered-builds/`, and supplies missing source/assets to the edition folders without overwriting edits. The release assets and checksum manifest belong to this same repository; no Codex session is needed. Keep signing credentials outside the repo. The final Android signing keys themselves are **not** in this repository or the recovered ZIPs.
 
 ## Editions (do not merge accidentally)
 

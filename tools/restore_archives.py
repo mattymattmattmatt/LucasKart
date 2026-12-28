@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Reassemble recovered original archives and install missing build assets."""
-import argparse, hashlib, json, os, pathlib, shutil, zipfile
+"""Download recovered original archives and install missing build assets."""
+import argparse, hashlib, json, os, pathlib, shutil, urllib.request, zipfile
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ARCHIVES = ROOT / 'archives'
 OUTPUT = ROOT / '.recovered-builds'
@@ -18,13 +18,10 @@ def restore(entry):
         return target
     tmp = target.with_name(target.name + '.tmp')
     try:
-        with tmp.open('wb') as out:
-            for part in entry['parts']:
-                source = ARCHIVES / part['name']
-                if not source.is_file() or source.stat().st_size != part['bytes'] or sha(source) != part['sha256']:
-                    raise ValueError(f'Missing or corrupted archive part: {source.name}')
-                with source.open('rb') as f:
-                    shutil.copyfileobj(f, out)
+        print(f'Downloading {entry["name"]} from GitHub Releases...', flush=True)
+        request = urllib.request.Request(entry['url'], headers={'User-Agent': 'LucasKart-source-restore/1.0'})
+        with urllib.request.urlopen(request, timeout=120) as response, tmp.open('wb') as out:
+            shutil.copyfileobj(response, out)
         if tmp.stat().st_size != entry['bytes'] or sha(tmp) != entry['sha256']:
             raise ValueError(f'Original archive checksum failed: {entry["name"]}')
         os.replace(tmp, target)
