@@ -630,7 +630,7 @@ const checks={
   await Promise.all(pages.map(p=>p.waitForFunction("state==='race'&&count===0",null,{timeout:25000})));
   for(const p of pages)await p.evaluate(()=>{window.qaSeen=[];window.qaHit=[];let was=new Set();setInterval(()=>{for(const q of shots)if(q.id===0&&q.prey)qaSeen.push(cars.indexOf(q.prey));cars.forEach((c,i)=>{if(c.clawed>0&&!was.has(i)){was.add(i);qaHit.push(i)}})},12)});
   // The first guest sends Bud after the second. The rest are parked well clear.
-  const plan=await host.evaluate(()=>{const [a,v]=cars.filter(c=>c.player&&c!==me);window.qaHold=setInterval(()=>{for(const c of cars)if(c!==a&&c!==v){c.s=a.s-300;c.v=0;c.hold=false}v.immune=v.guard=v.air=0;if(!v.spin){v.s=a.s+260;v.x=10}},8);a.immune=9;a.item=0;a.charges=1;a.hold=true;a.rollT=a.delay=a.spin=0;use(a);return [cars.indexOf(a),cars.indexOf(v)]});
+  const plan=await host.evaluate(()=>{const [a,v]=cars.filter(c=>c.player&&c!==me);const park=()=>{for(const c of cars)if(c!==a&&c!==v){c.s=a.s-300;c.v=0;c.hold=false}v.immune=v.guard=v.air=0;if(!v.spin){v.s=a.s+260;v.x=10}};park();window.qaHold=setInterval(park,8);a.immune=9;a.item=0;a.charges=1;a.hold=true;a.rollT=a.delay=a.spin=0;use(a);return [cars.indexOf(a),cars.indexOf(v)]});
   await Promise.all(pages.map(p=>p.waitForFunction('qaHit.length>0',null,{timeout:12000})));await host.evaluate(()=>clearInterval(window.qaHold));
   for(const [i,p] of pages.entries()){
    const r=await p.evaluate(()=>[[...new Set(qaSeen)],qaHit]);
