@@ -22,6 +22,7 @@ The original 2.7 full modular project is the editable Android build baseline; th
 - Browser 2.9: `python3 -m http.server 8000` then open localhost:8000. Keep four distribution files together. Check title, fullscreen, settings, quick race, mobile touch controls, and two real phones joining a multiplayer room before testing all eight. Browser rooms need internet; Android-hosted local Wi-Fi crossplay has a separate QR invite flow.
 - Original v2.7: `python3 source/v2.7/kart/build.py`, then open the generated `LucasKart.html`. For APK build: install JDK 17+, Android SDK platform 35/build tools 35.0.0, Python and OpenSSL; follow `source/v2.7/kart/tv/README.md`. Do not generate a replacement key for a production update.
 - N64: from `source/n64/`, set `N64_INST` and `T3D_INST` for the original libdragon preview/Tiny3D toolchain, then `make NAME=LucasKart64`. Converter scripts may contain paths from the original machine; make those configurable as needed without regenerating supplied assets unnecessarily.
+- Android app from the current web game: `python3 tools/android/build.py` (see `tools/android/README.md`). It reuses the 2.10 native code; the recovered Java is in `source/android/recovered-2.10/`. Avoid JavaScript newer than ES2020 in `index.html`, because older Android TV WebViews can't run it.
 - GB Studio: open the hydrated project in GB Studio. Physical Chromatic testing remains unverified.
 
 ## Android signing continuity

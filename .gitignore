@@ -6,3 +6,5 @@
 **/*.keystore
 **/.env
 **/local.properties
+# Built apps
+/dist/
