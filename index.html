@@ -4754,6 +4754,28 @@ function loopMix(i,level,rate,ease){
  ease(sound.gain,level);ease(sound.node.playbackRate,rate)
 }
 
+// Where each song comes in, where it repeats and how loud it plays, so every
+// scene opens on the beat and no track sits above another: [start, from, to, gain].
+// Zeros keep the whole recording, which already repeats cleanly.
+const songCuts={
+ 0:[8.42,25.382,51.09,1],1:[7.62,30.487,46.22,1.07],2:[7.5,27.117,51.95,1.17],3:[4.81,20.802,48.23,.93],
+ 4:[0,5.157,51.61,.91],5:[0,0,0,1.19],6:[0,23.784,49.05,1.16],7:[0,21.542,45.54,1.14],
+ 8:[0,0,0,.87],9:[0,0,0,1.12],10:[0,0,0,.98],11:[7.5,17.881,47.88,.83],
+ 12:[6.85,23.765,37.88,.82],13:[0,34.442,51.86,1.19],14:[0,17.696,51.98,.87],15:[14.25,28.498,49.37,.93],
+ 28:[0,0,0,.97],29:[0,0,0,.93],30:[5.82,15,45,.9],31:[0,10.74,50.74,.97],
+ 32:[0,0,0,1.02],33:[0,8.761,48.76,.91],34:[0,0,0,.98],35:[2.47,21.599,46.6,.98],
+ 36:[0,12.877,40.14,.97],37:[0,0,0,.88],38:[0,11.756,25.47,.97],39:[0,0,0,.94]
+};
+// Blend the last few milliseconds before the repeat into the bar it jumps to.
+function weave(buffer,from,to){
+ const rate=buffer.sampleRate,n=floor(.045*rate),a=floor(from*rate)-n,b=floor(to*rate)-n;
+ if(a<0||b+n>buffer.length)return false;
+ for(let c=0;c<buffer.numberOfChannels;c++){
+  const d=buffer.getChannelData(c);
+  for(let i=0;i<n;i++){const u=i/n*Math.PI/2;d[b+i]=d[b+i]*cos(u)+d[a+i]*sin(u)}
+ }
+ return true
+}
 // Decode only one song at a time. Keep the current recording audible until
 // its replacement is ready. Discard outdated requests after fast menu changes.
 let loadingSong=false;
@@ -4775,10 +4797,11 @@ function playRecording(){
  if(!themeBuffer)return;
  const now=ac.currentTime;
  fadeOutSong(now);
- playingTheme=audioSource(themeBuffer,songBus,true);
+ const [start,from,to,level]=songCuts[songId]||[0,0,0,1],{node}=playingTheme=audioSource(themeBuffer,songBus,true);
  playingTheme.id=songId;
- playingTheme.gain.setTargetAtTime(1,now,.14);
- playingTheme.node.start();themeBuffer=null
+ if(to&&weave(themeBuffer,from,to)){node.loopStart=from;node.loopEnd=to}
+ playingTheme.gain.setTargetAtTime(level,now,start?.02:.14);
+ node.start(0,start<themeBuffer.duration?start:0);themeBuffer=null
 }
 // Each circuit opens with its own song. Rematches alternate with related
 // arrangements. The finishing sprint always gets a different selection.
@@ -6629,7 +6652,7 @@ function matchCredits(){
  wash(g,24,15,592,327,['#0e132eeb','#2c173970','#08132dfb','#0c1734','#070f29']);
  glow(g,320,124,180,89,win?gold:cyan,.35);
  text('FULL TIME     /     ADELAIDE OVAL',320,27,10,white);
- lettering(title,320,61,29,gold,522);
+ signal(title,320,60,36,'#fffbd0','#ffb52b','center',522);
  for(let team=0;team<2;team++){
   const x=team?514:126,col=team?cyan:gold;
   panel(x-68,99,136,70,'#08142eeb',col);
@@ -12013,14 +12036,14 @@ const cup=(()=>{
    g.fillStyle='#060b20';g.beginPath();g.moveTo(x-w/2-3,top-3);g.lineTo(x+w/2+3,top-3);g.lineTo(x+w/2+9,300);g.lineTo(x-w/2-9,300);g.fill();
    const q=g.createLinearGradient(0,top,0,296);q.addColorStop(0,'#2c4c8c');q.addColorStop(1,'#0f1c42');g.fillStyle=q;g.beginPath();g.moveTo(x-w/2,top+9);g.lineTo(x+w/2,top+9);g.lineTo(x+w/2+6,297);g.lineTo(x-w/2-6,297);g.fill();
    g.fillStyle=col;g.fillRect(x-w/2-1,top,w+2,9);g.fillStyle='#ffffff77';g.fillRect(x-w/2-1,top,w+2,3);
-   signal(k+1,x,top+9+(h-9)/2+(k?0:-8),k?28:38,...placeColours(k+1));
+   signal(k+1,x,top+9+(h-9)/2+(k?0:-13),k?28:36,...placeColours(k+1));
    if(!k)check(x-60,286,20,6);
    if(since<0)continue;
    const drop=since<.45?(1-arcade.ease(since/.45))*-170:0,hop=since>.6?abs(sin(t*(k?3.1:4.4)+k))*(k?3:8):0;
    if(!k){glow(g,x,top-40,120,84,'#ffc64a',.55+.12*sin(t*4))}
    drawDriver(r.id,Math.PI+(k===1?-.55:k===2?.55:.42*sin(t*1.4)),since<.45?POSE.jump:0,x,top+6+drop-hop,k?112:138);
    if(since<.7)for(let j=0;j<10;j++){const a=j*tau/10;glow(g,x+cos(a)*(20+since*90),top+4+sin(a)*6-since*18,9,6,'#ffe9b0',.7-since)}
-   if(since>.5){const name=names[r.id].toUpperCase(),ww=spanWidth(name,10.5)+24;slab(x-ww/2,top-(k?112:138)-14-(k?0:hop*.3),ww,18,r.seat?gold:'#8fb6ef',5,.9);text(name,x,top-(k?112:138)-10-(k?0:hop*.3),10.5,r.seat?gold:white)}
+   if(since>.5){const name=names[r.id].toUpperCase(),ww=spanWidth(name,10.5)+24,ty=k?top-126:265;slab(x-ww/2,ty,ww,18,r.seat?gold:'#8fb6ef',5,.9);text(name,x,ty+4,10.5,r.seat?gold:white)}
   }
   const pts=best.points;
   if(u>3.1){
@@ -12298,8 +12321,8 @@ const cheats=(()=>{
   if(!toasts.length||filming.has(state)||t-finishAt<1.4)return;
   const u=t-toastAt,life=3.4;if(u>life){toasts.shift();toastAt=t;return}
   if(u<.05&&toasts[0]!==toastDraw.heard){toastDraw.heard=toasts[0];playTake(109,.34,1.1)||chime([784,1046],.07)}
-  // A slim ticker, so it never hides a title or a button.
-  const y=u<.3?-24+25*arcade.ease(u/.3):u>life-.25?1-25*((u-life+.25)/.25):1,[a,b,art]=toasts[0];
+  // A slim ticker along the bottom, clear of titles and buttons.
+  const y=u<.3?364-23*arcade.ease(u/.3):u>life-.25?341+23*((u-life+.25)/.25):341,[a,b,art]=toasts[0];
   g.save();g.font='15px RaceDisplay,Arial,sans-serif';const aw=min(190,g.measureText(a).width),bw=min(300,spanWidth(b,9)),w=aw+bw+50,x=320-w/2,p=cutPanel(x,y,w,18,5);
   g.save();g.clip(p);wash(g,x,y,w,18,['#7a52d8','#35207a']);const s=mod(u*1.1,1.6)*w;g.fillStyle='#ffffff2a';g.beginPath();g.moveTo(x+s,y);g.lineTo(x+s+16,y);g.lineTo(x+s+8,y+18);g.lineTo(x+s-8,y+18);g.fill();g.restore();frameEdge(p,false,'#ffd36b');
   icon(art,x+16,y+9,17,t);lettering(a,x+29,y+9.3,15,'#ffe27a',190,'left');text(b,x+w-10,y+4.2,9,'#efe8ff','right',false,300);g.restore()
