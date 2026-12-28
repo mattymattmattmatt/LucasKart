@@ -10,6 +10,7 @@ in `art.js` come from these scripts. Needs `numpy`, `scipy`, `numba` and `Pillow
 | `portrait.py` | Bud's medallion, the item icon | `budFace` |
 | `booster.py`, `booster_sheet.py` | The booster at 48 headings | `rocket` |
 | `bulb.py` | The bulb tumbling, its icon, the dead bulb, the rocket icon | `bulb` |
+| `jumper.py` | Bessica's 5 on her Lions jumper, painted over the old 12 | `growth` |
 
     python3 bud_sheet.py bud.png          # prints the cell table used in index.html
     python3 portrait.py budFace.png

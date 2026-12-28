@@ -630,13 +630,31 @@ const checks={
   await Promise.all(pages.map(p=>p.waitForFunction("state==='race'&&count===0",null,{timeout:25000})));
   for(const p of pages)await p.evaluate(()=>{window.qaSeen=[];window.qaHit=[];let was=new Set();setInterval(()=>{for(const q of shots)if(q.id===0&&q.prey)qaSeen.push(cars.indexOf(q.prey));cars.forEach((c,i)=>{if(c.clawed>0&&!was.has(i)){was.add(i);qaHit.push(i)}})},12)});
   // The first guest sends Bud after the second. The rest are parked well clear.
-  const plan=await host.evaluate(()=>{const [a,v]=cars.filter(c=>c.player&&c!==me);window.qaHold=setInterval(()=>{for(const c of cars)if(c!==a&&c!==v){c.s=a.s-300;c.v=0;c.hold=false}v.immune=v.guard=v.air=0;if(!v.spin){v.s=a.s+260;v.x=10}},8);a.immune=9;a.item=0;a.charges=1;a.hold=true;a.rollT=a.delay=a.spin=0;use(a);return [cars.indexOf(a),cars.indexOf(v)]});
+  const plan=await host.evaluate(()=>{const [a,v]=cars.filter(c=>c.player&&c!==me);const park=()=>{for(const c of cars)if(c!==a&&c!==v){c.s=a.s-300;c.v=0;c.hold=false}v.immune=v.guard=v.air=0;if(!v.spin){v.s=a.s+260;v.x=10}};park();window.qaHold=setInterval(park,8);a.immune=9;a.item=0;a.charges=1;a.hold=true;a.rollT=a.delay=a.spin=0;use(a);return [cars.indexOf(a),cars.indexOf(v)]});
   await Promise.all(pages.map(p=>p.waitForFunction('qaHit.length>0',null,{timeout:12000})));await host.evaluate(()=>clearInterval(window.qaHold));
   for(const [i,p] of pages.entries()){
    const r=await p.evaluate(()=>[[...new Set(qaSeen)],qaHit]);
    eq(r,[[plan[1]],[plan[1]]],'device '+i+' sees the same target and the same hit')
   }
   ok(await guests[1].evaluate(()=>me.run.notice.includes('BUD ATTACK')),'the racer is told who hit them');return errors
+ },
+ async 'kart numbers'(b,s){
+  // What is really painted on every kart, front and back, at every age the story shows.
+  const {page,errors}=await open(b,s,{context:small});await park(page);
+  const read=await page.evaluate(()=>{
+   const out={},seen={},sides=new Set,P=CanvasRenderingContext2D.prototype,write=P.fillText;let who=-1;
+   P.fillText=function(t,...a){if(who>=0&&/^\d\d?$/.test(t)){(seen[who]??=new Set).add(+t);sides.add(t.length>1&&t[0]==='0'?'back':t.length<2?'front':'')}return write.call(this,t,...a)};
+   const keep=[story,campaign,stage,pick];pick=1;
+   for(const [st,ca,sg] of [[false,0,0],[true,0,0],[true,0,14],[true,1,0],[true,1,8],[true,1,14],[true,2,14]]){story=st;campaign=ca;stage=sg;if(ca===0&&st)pick=6;else if(ca===2)pick=16;else pick=1;
+    for(who=0;who<17;who++)for(const heading of [0,4,8,12]){paintedFrames.clear();showroomFrames.clear();paintedKart(who,heading,0,heading===4)}}
+   // The big karts on the title screen are drawn separately.
+   out.title=[];for(const id of [6,1]){who=99;delete seen[99];coverCars.clear();coverCar(id);out.title.push([...seen[99]??[]])}delete seen[99];
+   P.fillText=write;[story,campaign,stage,pick]=keep;
+   out.karts=Object.values(seen).map(v=>[...v]);out.ends=sides.has('front')&&sides.has('back');return out
+  }),{karts:r,title,ends}=read;
+  eq(ends,true,'both ends of the kart were read');eq(title,[[7],[12]],'the title screen karts');eq(r.length,17,'every kart carries a number');eq(r.filter(v=>v.length!==1),[],'one number each, whatever their age');
+  eq([r[6],r[1],r[16],r[11],r[4]],[[7],[12],[5],[2],[17]],'Lu, Harry, Bessica, Archie and Grandma');
+  eq(new Set(r.flat()).size,17,'no two of the family share one');return errors
  },
  async 'rocket boosters'(b,s){
   const {page,errors}=await open(b,s,{context:small});await park(page);await page.evaluate(sim);
@@ -673,13 +691,15 @@ const checks={
  }
 };
 (async()=>{
- const server=await serve(),browser=await chromium.launch();let failed=0;
+ const server=await serve();let failed=0;
  const names=Object.keys(checks).filter(n=>!only||n.match(only)).filter((_,i)=>i%parts===part);
  const work=async i=>{for(let k=i;k<names.length;k+=4){
-  const n=names[k],from=Date.now();
+  // Its own browser, closed at once, so a finished or crashed check frees its memory.
+  const n=names[k],from=Date.now(),browser=await chromium.launch();
   try{const errors=await checks[n](browser,server);if(errors.length)throw Error('page errors: '+errors.slice(0,3).join(' | '));console.log('PASS',n,((Date.now()-from)/1e3).toFixed(1)+'s')}
   catch(e){failed++;console.log('FAIL',n,'\n    ',String(e.message).slice(0,600))}
+  await browser.close().catch(()=>{});
  }};
  await Promise.all([0,1,2,3].map(work));
- await browser.close();server.close();console.log(failed?failed+' FAILED':'ALL '+names.length+' PASSED');process.exit(failed?1:0)
+ server.close();console.log(failed?failed+' FAILED':'ALL '+names.length+' PASSED');process.exit(failed?1:0)
 })();
