@@ -8,3 +8,4 @@
 **/local.properties
 # Built apps
 /dist/
+__pycache__/
