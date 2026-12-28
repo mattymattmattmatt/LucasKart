@@ -108,7 +108,7 @@ const checks={
    renderScale(2);buttons=[];renderRace();
    return {state,finishPlace,roll,done:cars.filter(c=>c.projected>0).length,buttons:buttons.length,saved:+localStorage['lucaskart.road.v2.1'],clock}
   });
-  eq(r.state,'end','state');ok(r.roll>4&&r.roll<5.2,'roll on '+r.roll);eq([r.done,r.buttons],[8,3],'results');ok(abs(r.saved-r.clock)<.001,'best saved');
+  eq(r.state,'end','state');ok(r.roll>4&&r.roll<5.2,'roll on '+r.roll);eq([r.done,r.buttons],[8,4],'results');ok(abs(r.saved-r.clock)<.001,'best saved');
   function abs(v){return Math.abs(v)}
   return errors
  },
