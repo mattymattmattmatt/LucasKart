@@ -2445,7 +2445,7 @@ var qrcode = function() {
 </script>
 <script src="peerjs.min.js"></script>
 <script src="sound.js?v=2.14"></script>
-<script src="art.js?v=2.14"></script>
+<script src="art.js?v=2.14.2"></script>
 <script>
 const names=["Matty", "Harry", "Dad", "Grandpa", "Grandma", "Mum", "Lu", "Didz", "Nina", "Tahlia", "Danny", "Archie", "Charlie", "Anna", "Mikayla", "Leila"];
 'use strict';
@@ -6140,8 +6140,9 @@ function bessicaAge(){
  return n<2?1:n<5?2:n<9?3:n<13?4:5
 }
 // The number on a kart. The players wear theirs in the story: Lu 7, Harry 12,
-// Bessica 5. Archie has the 2 that Harry's twelve leaves free.
-function raceNumber(id){return {1:12,11:2,16:5}[id]??id+1}
+// Bessica 5. Archie has the 2 that Harry's twelve leaves free, and Grandma the 17
+// that Bessica's five does.
+function raceNumber(id){return {1:12,4:17,11:2,16:5}[id]??id+1}
 function variant(id){
  if(id===17)return 7;
  if(story&&id===pick){

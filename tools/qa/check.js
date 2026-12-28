@@ -653,8 +653,8 @@ const checks={
    out.karts=Object.values(seen).map(v=>[...v]);out.ends=sides.has('front')&&sides.has('back');return out
   }),{karts:r,title,ends}=read;
   eq(ends,true,'both ends of the kart were read');eq(title,[[7],[12]],'the title screen karts');eq(r.length,17,'every kart carries a number');eq(r.filter(v=>v.length!==1),[],'one number each, whatever their age');
-  eq([r[6],r[1],r[16],r[11]],[[7],[12],[5],[2]],'Lu, Harry, Bessica and Archie');
-  eq(new Set(r.slice(0,16).flat()).size,16,'no two of the family share one');return errors
+  eq([r[6],r[1],r[16],r[11],r[4]],[[7],[12],[5],[2],[17]],'Lu, Harry, Bessica, Archie and Grandma');
+  eq(new Set(r.flat()).size,17,'no two of the family share one');return errors
  },
  async 'rocket boosters'(b,s){
   const {page,errors}=await open(b,s,{context:small});await park(page);await page.evaluate(sim);
