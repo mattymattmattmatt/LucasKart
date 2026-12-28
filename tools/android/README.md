@@ -12,4 +12,4 @@ The script never creates a key. It checks the finished app against the original
 certificate and keeps nothing if it differs, because Android would refuse the
 update and removing the old app deletes its saves.
 
-Raise `versionCode` in `AndroidManifest.xml` for every release. Released so far: 24 (2.7), 26 (2.9), 27 (2.10), 28 (2.11).
+Raise `versionCode` in `AndroidManifest.xml` for every release. Released so far: 24 (2.7), 26 (2.9), 27 (2.10), 28 (2.11), 29 (2.12).

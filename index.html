@@ -2942,7 +2942,8 @@ function shimmer(c){
 // Sparks fan out behind each rear tyre and grow with every stage.
 function driftSparks(x,y,side,c){
  const tier=driftTier(c.drift),col=tierColour[tier],away=-(c.slide||side),flick=.8+.2*sin(t*53+side*2);
- g.save();g.translate(x,y);g.globalCompositeOperation='lighter';g.lineCap='round';
+ const hit=max(0,1-(t-(c.rockAt??-9))/.22);
+ g.save();g.translate(x,y);if(hit)g.scale(1+hit*.5,1+hit*.5);g.globalCompositeOperation='lighter';g.lineCap='round';
  glow(g,0,0,8+tier*4,5+tier*2,col,.6);
  // A lick of flame at the contact patch, trailing out of the slide.
  if(tier){
@@ -3443,6 +3444,17 @@ function driftMeter(cx=320,y=313,w=176){
   if(!done){g.fillStyle='#fff';g.fillRect(x+cell*fill-1.4,0,1.6,h)}
  }
  g.restore();
+ // Arrows show which way to swing next, and flash as each swing counts.
+ if(tier<3&&me.rockSide&&me.drift>.3){
+  const hit=max(0,1-(t-(me.rockAt??-9))/.2);
+  for(const side of [-1,1]){
+   const next=side!==me.rockSide,push=next?2.5+2.5*sin(t*17):hit*4;
+   g.save();g.translate(cx+side*(w/2+14+push)-(side<0?3:0),y+h/2);g.scale(side*(1.2+hit*.3),1.2+hit*.3);
+   g.beginPath();g.moveTo(-5,-8);g.lineTo(1,-8);g.lineTo(8,0);g.lineTo(1,8);g.lineTo(-5,8);g.lineTo(2,0);g.closePath();
+   g.lineJoin='round';g.lineWidth=4;g.strokeStyle='#050b20e8';g.stroke();
+   g.globalAlpha=next||hit&&!next?1:.32;g.fillStyle=next?tierColour[tier+1]:'#fff';g.fill();g.restore()
+  }
+ }
  if(tier)signal(tierName[tier].replace('!',''),cx,y+22,15+tier*1.5,'#fffdf0',tierColour[tier])
 }
 // Short calls land as lettering. Longer lines slide in on a ribbon.
@@ -3582,7 +3594,7 @@ function pauseCard(){
  else if(gameMode==='cup')two('RESTART CUP',()=>cup.begin(cup.which),'CUPS',()=>go('cups'));
  else two('RETRY',start,'CIRCUITS',()=>go('courses'));
  radioButton(142,y+204,356,32);
- text(story?'Beat '+opponents()+' to clear this stage.':padMode?'':touch?'Tap right for your item. Tap left in a turn to drift.':'SPACE  Item      SHIFT  Drift      R  Reset',320,y+(tilt?242:243),9.6,'#cfe2ff','center',false,356);
+ text(story?'Beat '+opponents()+' to clear this stage.':padMode?'':touch?'Tap left to drift, then rock left and right. Tap right for items.':'SPACE  Item      SHIFT  Drift      R  Reset',320,y+(tilt?242:243),9.6,'#cfe2ff','center',false,356);
  if(tilt)button(232,y+257,176,26,'RE-CENTRE TILT',()=>{resetTilt();pause()},white);
  if(padMode)text('CROSS  Drive      L2  Brake      R1  Drift      SQUARE  Item',320,y+h+9,11,white,'center',true)
 }
@@ -5015,6 +5027,7 @@ function raceCue(event,index=0,total=me?.run?.total||0){
  note(fxBus,now,956,.46,'square',.067);
  pitched('felt',[0,7,12],.058,.195);
  drum(fxBus,'crash',now,.1);break;
+ case 'rock':playTake(107,.24,.9+.16*min(index,5))||note(fxBus,now,620+index*70,.05,'triangle',.07);break;
  case 'hop':playTake(60,.27,1.6+rand(.24));note(fxBus,now,185,.105,'triangle',.135,495);break;
  case 'block':if(playTake(110,.34,.91))break;pitched('bell',[19,12],.044,.14);hiss(fxBus,now,2300,.14,.08);break;
  case 'charged':if(playTake(102,.23+index*.05,1.28+index*.24)){if(index)pitched('bell',[[7,14],[12,19],[14,21,26]][index],.045,.09+index*.03);break}pitched('bell',[7,14],.052,.16);break;
@@ -6766,7 +6779,7 @@ function options(){
  savePrefs();menuConfirm()
  }})
  });
- text(padMode?'Press Cross to change the selected setting.':'Tap left in a turn to drift. Tap right to fire.',320,239,11,gold);
+ text(padMode?'Press Cross to change the selected setting.':'Tap left to drift, then rock left and right for a bigger turbo. Tap right to fire.',320,239,11,gold);
  text(padMode?'Move with the D-pad or left stick. Press Circle to return to the title.':'Hold level at the start. No tilt? Slide a finger to steer.',320,260,10,white);
  button(24,289,106,40,'< HOME',()=>go('home'),white);
  if(isTV&&(!touch||padMode))button(140,289,150,40,'CONTROLLER',openPadHelp,aqua);
@@ -7459,6 +7472,25 @@ const topSpeed=191,boostSpeed=244,hopTime=.19;
 const tiers=[.78,1.55,2.35],driftMax=2.4,tierBoost=[0,.78,1.25,1.9],rollTime=.8,finLength=4.6;
 const tierColour=[cyanGlow(),'#ffc94d','#ff7a45','#e06bff'],tierName=['','TURBO','SUPER TURBO!','ULTRA TURBO!'];
 function cyanGlow(){return '#7cebff'}
+// Holding a slide earns the gold turbo. Rocking the steering out of the turn
+// and back in again charges the others: two swings to orange, four to violet.
+const rockSwing=.32,rockCharge=.4,rockHold=.9;
+function chargeDrift(c,steer,dt,rate){
+ const before=driftTier(c.drift);
+ if(!c.rockSide){c.rockSide=c.slide;c.rockPeak=steer;c.rocks=0}
+ if((steer-c.rockPeak)*c.rockSide>0)c.rockPeak=steer;
+ else if(abs(steer-c.rockPeak)>rockSwing){
+  c.rockSide*=-1;c.rockPeak=steer;c.rocks++;c.rockAt=t;
+  if(!wifi.remote(c)){
+   // A tapped drift lasts for as long as the rocking does.
+   if(driftTap>0)driftTap=max(driftTap,rockHold);
+   if(before<3)raceCue('rock',c.rocks)
+  }
+ }
+ const goal=min(driftMax,tiers[0]+.04+c.rocks*rockCharge);
+ if(goal>c.drift)c.drift=min(goal,c.drift+dt*rate);
+ if(!wifi.remote(c)&&driftTier(c.drift)>before)raceCue('charged',before)
+}
 const driftTier=d=>d>=tiers[2]?3:d>=tiers[1]?2:d>tiers[0]?1:0;
 let finT=0,finSkip=false,revTap=0,lookTap=0;
 const gasHeld=c=>padThrottle(c)||(!split.active&&(auto?count<=0||performance.now()<revTap:down('ArrowUp','KeyW')));
@@ -7601,11 +7633,7 @@ function drive(c,dt,input,brake,off){
  }
  c.slide=c.drift=0
  }
- if(c.slide){
- const before=driftTier(c.drift);
- c.drift=min(driftMax,c.drift+dt*(off?.4:before?.80:1.38));
- if(!wifi.remote(c)&&driftTier(c.drift)>before)raceCue('charged',before)
- }
+ if(c.slide)chargeDrift(c,steer,dt,off?.4:1.38);else c.rockSide=0;
  // A short digital input should move the steering sprite on the very first frame.
  let previous=c.wheel;
  c.wheel=c.spin?0:steer;
@@ -8531,8 +8559,8 @@ function gridTip(){
  const kind=padMode?0:touch?1:2,n=visitsByCourse.reduce((a,b)=>a+b,0)-1;
  return [
   ['Left stick to steer    /    R1 to drift    /    Square to use an item','Tap left to drift in a turn    /    Tap right to use an item','Shift to drift    /    Space to use an item    /    P to pause'],
+  ['Rock the stick left and right in a drift: gold, orange, then violet','Rock left and right in a drift: gold, orange, then violet','Tap left and right in a drift: gold, orange, then violet'],
   ['Rocket start: press R2 the moment the 2 appears','Rocket start: tap the screen the moment the 2 appears','Rocket start: press ↑ the moment the 2 appears'],
-  ['Hold a drift longer: gold, orange, then violet','Hold a drift longer: gold, orange, then violet','Hold a drift longer: gold, orange, then violet'],
   ['Off a ramp, tap R1 in the air for a trick boost','Off a ramp, tap left in the air for a trick boost','Off a ramp, tap Shift in the air for a trick boost'],
   ['Follow a kart closely for a second to catch its slipstream','Follow a kart closely for a second to catch its slipstream','Follow a kart closely for a second to catch its slipstream'],
   ['L1 sounds the horn. Hold Circle to look behind','The buttons on the right sound the horn and look behind','H sounds the horn. Hold C to look behind']
@@ -8658,7 +8686,7 @@ function stageRecap(){
  if(behind>0&&behind<.5)return "Less than half a second! Save your turbo for the final straight and fire as you exit the bend.";
  if(stage===14)return "Harry drops his bin behind him. Approach from the side, then cut inside him on the bend.";
  if(stats.off>5)return "Try an earlier turn. Keep the tyres on the racing surface and straighten up as the corner opens.";
- if(!stats.drifts)return "Start a drift while turning. When the sparks go gold, release for a boost out of the corner.";
+ if(!stats.drifts)return "Drift through the turns, then rock left and right. Gold, orange, violet: each one is a bigger turbo.";
  if(stats.hoops<3)return "Follow the turquoise hoops. Three in a lap give you a turbo, and the line changes next lap.";
  if(missed>12)return "Missed a coin? It'll be in the same spot next lap. Every fifth coin gives you a turbo.";
  return "Carry your speed through the corners. Try the inside line and keep a boost for the run home."
@@ -9001,7 +9029,7 @@ function openPadHelp(){helpFrom=state;go('padHelp')}
 pages.padHelp=()=>{
  screenHead('CONTROLLER','DUALSHOCK 4    /    BUTTON GUIDE');
  text(split.joined>1?split.joined+' PADS CONNECTED':'Connect 2 to 4 pads for Split Screen',611,21,10,split.joined>1?cyan:white,'right',false,230);
- const rows=[['Left stick / D-pad','Steer or move through menus'],['Cross  /  R2','Confirm with Cross. Hold either to accelerate.'],['L2','Brake'],['R1','Hop or hold through a turn to drift'],['Square','Use held item'],['Triangle','Reset on track or open Garage'],['Options / Circle','Pause, resume or go back with Circle'],['L1 / R1','Change circuit page']];
+ const rows=[['Left stick / D-pad','Steer or move through menus'],['Cross  /  R2','Confirm with Cross. Hold either to accelerate.'],['L2','Brake'],['R1','Hop, or hold in a turn to drift. Rock left and right to charge.'],['Square','Use held item'],['Triangle','Reset on track or open Garage'],['Options / Circle','Pause, resume or go back with Circle'],['L1 / R1','Change circuit page']];
  for(let [i,[label,action]] of rows.entries()){
  let y=73+i*27;
  box(28,y-6,584,25,i%2?'#0a1738d9':'#19345aed');box(28,y-6,3,25,i%2?'#458ab0':cyan);
@@ -10761,7 +10789,7 @@ const split=(()=>{
    g.save();g.translate(160,182);g.scale(.69,.69);g.translate(-320,-180);
    gridLights();g.restore()
   }else{warnings(160);announce(160,64,.74)}
-  driftMeter(160,290,112)
+  driftMeter(174,290,112)
  }
  // A quarter of the screen: only what a glance needs, tucked in the corners.
  function hudSmall(c){
@@ -12959,7 +12987,7 @@ const battle=(()=>{
   if(c.spin)c.slide=c.drift=0;
   if(!c.slide&&shift&&abs(steer)>.09&&c.v>62&&!c.spin&&!c.air)c.slide=Math.sign(steer);
   if(c.slide&&(!shift||brake||c.v<48)){const tier=driftTier(c.drift);if(tier&&!brake){c.boost=max(c.boost,[0,.6,.95,1.4][tier]);if(human(c)){raceCue(tier>1?'super':'pad',tier);if(tier>1)say(tierName[tier],c)}}c.slide=c.drift=0}
-  if(c.slide){const b=driftTier(c.drift);c.drift=min(driftMax,c.drift+dt*(b?.9:1.5));if(human(c)&&driftTier(c.drift)>b)raceCue('charged',b)}
+  if(!c.slide)c.rockSide=0;else if(human(c))chargeDrift(c,steer,dt,1.5);else c.drift=min(driftMax,c.drift+dt*(driftTier(c.drift)?.9:1.5));
   const was=c.wheel;c.wheel=c.spin?0:steer;if(was*steer<=0)c.steerTime=0;c.steerTime=steer?min(.25,c.steerTime+dt):0;
   const rate=(c.slide?2.25:1.86)*(.63+.37*c.steerTime/.25)*(cheats.on(3)?1.15:1),turn=clamp(c.v/42,-.8,1);
   if(!c.spin)c.heading=wrapAngle(c.heading+steer*rate*turn*(c.air?.5:1)*dt);

@@ -35,7 +35,8 @@ const pilot=`(()=>{
   const cv=abs(wrapAngle(tangent(me.s+150)-tangent(me.s+8)));
   let drift=me.slide?abs(e)>.18&&cv>.3&&Math.sign(e)===me.slide:cv>.62&&abs(e)>.42&&!me.air;
   if(skill&&me.air>.4)drift=floor(clock*9)&1;
-  window.qaSteer=clamp(e,-1,1);
+  // Rock left and right through the slide, which charges the bigger turbos.
+  window.qaSteer=clamp(e+(skill&&me.slide?(floor(clock/.22)%2?.35:-.45)*me.slide:0),-1,1);
   delete keys.ShiftLeft;if(drift)keys.ShiftLeft=1;keys.ArrowUp=1;
   if(me.hold&&me.delay<=0&&Math.random()<.02)use(me)
  };
