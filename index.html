@@ -2454,7 +2454,7 @@ const {sin,cos,abs,min,max,floor,round,hypot,atan2}=Math,mod=(x,n)=>(x%n+n)%n,cl
 const paint=['#6181ff','#62d1a6','#f45448','#815fd2','#ff9c45','#d04983','#16b886','#3c94e2','#e29a42','#df618b','#bc5238','#86c949','#2ac8c4','#f492b5','#9473ef','#ed41b1'];
 const hair=['#8c4a2f','#edbf73','#683525','#e7e2d7','#e9bd71','#352036','#cb8847','#25426b','#532a2d','#592f28','#683525','#ddab5b','#bc8040','#ffb8cc','#5f382f','#241e30'];
 const powers=[
- ['AI OVERDRIVE','AI tunes your engine for 4s of turbo.','AI'],
+ ['BUD ATTACK','Bud the cat chases down the next kart and pounces.','BUD'],
  ['BIN DAY','Send a weaving wheelie bin backwards.','BIN'],
  ['FIVE RED BALLS','Launch five red balls in a wide fan.','5'],
  ['POOL SCOOP','Sweep nearby karts and steal speed.','O'],
@@ -2714,7 +2714,7 @@ function hit(c,owner,d=.56,id=owner.id){
  c.v*=recover?.77:.68;
  c.spin=c.spinTime=min(.52,d*(recover?.65:.78));
  c.immune=c.spin+(c.player?3.5:recover?2.6:1.6);
- c.struck=id;burst(c,hues[id],23,id);if(c.player){c.run.flash=.23;c.shake=1}
+ c.struck=id;if(id===0)c.clawed=bud.scuffle;burst(c,hues[id],23,id);if(c.player){c.run.flash=.23;c.shake=1}
  if(id===9)c.wrapped=1.2;
  if(c.player)say(names[owner.id]+'  /  '+powers[id][0],c);
  if(owner.player)say('Hit '+names[c.id]+'!',owner);
@@ -2728,7 +2728,8 @@ function use(c){
  c.hold=c.charges>0;
  if(!c.hold){c.item=null;}
  c.throwTime=.36;c.delay=1.1;burst(c,hues[id],8);
- if(c.player){if(c===me||!wifi.live)weaponSound(id);say(powers[id][0],c)}
+ if(c.player){if(c===me||!wifi.live)weaponSound(id);else if(id===0)bud.call(c);say(powers[id][0],c)}
+ else if(id===0)bud.call(c);
  else if((id===6||id===24)&&nearDriver(c.s,140))bootImpact(.7,null,false,.32);
  else if((id===8||id===11)&&nearDriver(c.s,190))playTake(id===8?133:130,id===8?.42:.3);
  function fire(speed,side=0,life=3){shots.push({uid:++shotSerial,id,owner:c,s:c.s+(speed<0?-14:10),x:c.x,v:speed,dx:side,launch:side,phase:side/170,trail:[],nextTrail:0,life,age:0,seen:[c]})}
@@ -2742,7 +2743,6 @@ function use(c){
  case 19:fire(-35,0,10);break;
  case 20:sweep(c,id);break;
  case 21:c.magnet=9;c.boost=max(c.boost,c.player?1.2:2.6);break;
- case 0:c.skill=c.boost=4;break;
  case 1:fire(-85,0,4);break;
  case 2:for(let k=-2;k<=2;k++)fire(285,33*k,2);break;
  case 3:case 15:
@@ -2750,7 +2750,7 @@ function use(c){
  c.boost=max(c.boost,id===3?1.7:.9);break;
  case 4:for(let k=-1;k<=1;k++)fire(-1,k*60,9);break;
  case 5:fire(245,-29);fire(245,29);break;
- case 6:case 9:case 14:fire(285,0,4);break;
+ case 0:case 6:case 9:case 14:fire(285,0,4);break;
  case 7:for(let k=-3;k<=3;k++)fire(270+rand(40),k*26+rand(9),1.85);break;
  case 8:shots.push(lights.throw(c));break;
  case 10:fire(300,40,3.7);break;
@@ -2773,7 +2773,7 @@ function update(dt){
  c.deflect=max(0,(c.deflect||0)-dt);
  lights.step(c,dt);
  for(let k of ['throwTime','sun','turbo','guard','magnet','boost','immune','spin','skill','wrapped','delay','pad','trick','draftWait'])c[k]=max(0,c[k]-dt);
- const human=!!c.player,assist=c.skill>0&&[0,11].includes(c.id);
+ const human=!!c.player,assist=c.skill>0&&c.id===11;
  const steer=wifi.remote(c)?c.input[0]:human?(split.active?padSteer(c):steerInput())*(cheats.on(8)?-1:1):0;
  const brake=wifi.remote(c)?c.input[2]:human&&(padBrake(c)||(!split.active&&down('ArrowDown','KeyS')));
  const gas=wifi.remote(c)?assist||c.input[1]:!human||assist||padThrottle(c)||(!split.active&&(auto||down('ArrowUp','KeyW')));
@@ -3551,7 +3551,7 @@ function hud(){
  else for(const x of [603,612]){g.fillStyle=white;g.fillRect(x,16,5.5,16)}
  });
  if(count>0||clock<.8)gridLights();else announce(320,me.hold?93:80);
- warnings();driftMeter();atEdge(true,touchPads)
+ warnings();bud.warn(320);driftMeter();atEdge(true,touchPads)
 }
 // The flag drops: one big placing, then the driver's name and time.
 function finishShow(){
@@ -4249,7 +4249,7 @@ powers.push(
  ['VACUUM','Draw coins in from across the track.']
 );
 let sparks=[];
-const hues=[aqua,'#76ff79',red,aqua,'#ff879e','#ffc3d9',gold,'#ffb134','#ffd24f',red,'#ff9445','#ff8b35',white,'#ff90bc','#efadff','#e582ff',aqua,'#ff804c','#66cfff','#9d80ff',gold,'#fa8afe'];
+const hues=['#8fb2ff','#76ff79',red,aqua,'#ff879e','#ffc3d9',gold,'#ffb134','#ffd24f',red,'#ff9445','#ff8b35',white,'#ff90bc','#efadff','#e582ff',aqua,'#ff804c','#66cfff','#9d80ff',gold,'#fa8afe'];
 function roll(c){
  let trailing=cars.filter(b=>b.s>c.s).length>3;
  let bag=trailing?[16,16,17,18,20,21]:[16,17,18,19,19,20,21];
@@ -4273,7 +4273,7 @@ function coinGlints(c){
  }
 }
 function fxStep(dt){
- for(const c of cars)boosters.step(c,dt);
+ for(const c of cars){boosters.step(c,dt);if(c.clawed>0)c.clawed=max(0,c.clawed-dt)}
  sparks=sparks.filter(f=>{
  f.s+=f.ds*dt;f.x+=f.dx*dt;f.age+=dt;return f.age<(f.life||.57)
  })
@@ -4282,6 +4282,7 @@ function spark(f,x,y,k){
  if(f.puff)return smoke(f,x,y,k);
  if(f.sign)return lights.sign(f,x,y,k);
  if(f.shard)return lights.shard(f,x,y,k);
+ if(f.print||f.dusty)return bud.mark(f,x,y,k);
  if(k>8.4)return;
  let r=(1-f.age/.57)*min(k,5.6)*2;
  y-=k*(5+f.up*f.age-57*f.age*f.age);
@@ -4291,7 +4292,7 @@ function spark(f,x,y,k){
  glint(x,y,size*1.5,'#fff3a0',f.age*4);return
  }
  if(f.id!==null){
- if(f.index%5===0){icon(f.id,x,y,r*3.4);return}
+ if(f.index%5===0){if(f.id===0)bud.paw(g,x,y,r*1.5,white);else icon(f.id,x,y,r*3.4);return}
  if([3,4,5,7,12,18,19].includes(f.id)){oval(x,y,r,r*.6,f.col);return}
  if([6,8,13,20].includes(f.id)){star(x,y,r);return}
  }
@@ -4965,14 +4966,14 @@ function weaponSound(id){
  function air(hz,d=.18,gain=.15,delay=0){hiss(fxBus,now+delay,hz,d,gain)}
  // Play the signature recording first. The shorter cues below double as
  // fallbacks for items used while the effects bank is still loading.
- const signatures={0:120,8:133,11:130,13:123,14:124,21:126,22:127,1:52,2:78,3:76,4:53,5:77,7:54,9:55,10:56,12:75,15:79,17:58,18:49,19:125,20:57,23:74};
- const gain=({0:.28,8:.8,11:.62,21:.28,22:.53})[id]??.55;
+ const signatures={0:152,8:133,11:130,13:123,14:124,21:126,22:127,1:52,2:78,3:76,4:53,5:77,7:54,9:55,10:56,12:75,15:79,17:58,18:49,19:125,20:57,23:74};
+ const gain=({0:.62,8:.8,11:.62,21:.28,22:.53})[id]??.55;
  if(signatures[id]&&playTake(signatures[id],gain,.94+rand(.12)))return;
  const accents={16:45};
  if(accents[id])playTake(accents[id],.44,.93+rand(.14));
  switch(id){
  case 23:bend(530,220,.1);bend(690,270,.14,.14);break;
- case 0:chime([330,660,494,988,1320],.042);break;
+ case 0:for(let j=0;j<5;j++)bend(560+j*50,620+j*60,.05,j*.045,'triangle',.09);break;
  case 1:for(let j=0;j<3;j++){air(490,.11,.26,j*.11);bend(227,62,.16,j*.11)}break;
  case 2:for(let j=0;j<5;j++)bend(396+j*60,110,.12,j*.05);break;
  case 3:air(1700,.38);bend(230,740,.34);break;
@@ -5000,6 +5001,7 @@ function weaponSound(id){
 function impactSound(id,level=.62){
  if(!ac||muted)return;
  if(id===8){if(prefs.fx&&!playTake(135,level,.95+rand(.1))){hiss(fxBus,ac.currentTime,5200,.12,.24);note(fxBus,ac.currentTime,2600,.3,'sine',.05,2300)}return}
+ if(id===0){if(prefs.fx&&!playTake(154,level,.95+rand(.1)))for(let j=0;j<6;j++)hiss(fxBus,ac.currentTime+j*.06,900+j*160,.05,.2);return}
  if(takes.has(22)){hitFoley(id);return}
  let freq=[160,95,180,350,88,410,135,264,825,530,110,330,740,988,280,660,500,950,480,82,165,540,220,220,116][id];
  tone(freq,.24,'triangle',.2,freq*.32);
@@ -7126,6 +7128,7 @@ function icon(id,x,y,size,age=t){
 }
 function flight(q,a=q.age){
  let id=q.id;
+ if(id===0)return bud.height(q);
  if(id===6)return 7+(q.dip??1)*(3+16*max(0,1-((a-.24)/.34)**2)+4*abs(sin(7*a)));
  if(id===24){
   const u=mod(a*2.45+.12,1);
@@ -7143,6 +7146,7 @@ function flight(q,a=q.age){
  return 5+(id===2?8:15)*4*u*(1-u)
 }
 function projectile(q,x,y,k){
+ if(q.id===0)return bud.run(q,x,y,k);
  let id=q.id,h=flight(q),w=({1:18,2:10,4:14,5:14,6:16,7:8,9:15,10:15,12:15,14:14,17:16,19:25,24:17,8:17})[id];
  if(id===8)glow(g,x,y,k*21,k*6.5,'#ffc23a',.62);
  oval(x,y,k*w*(id===8?.24:.45),k*(id===8?.9:1.45),'#080f235e');
@@ -7166,7 +7170,7 @@ function projectile(q,x,y,k){
 }
 function comet(o,x,y,k){
  let {id,j,h}=o,d=(1-j/9)*k;
- if(id===6&&j<3)return;
+ if(id===0||id===6&&j<3)return;
  if(id===8){glow(g,x,y-h*k,2.6*d,2.2*d,j%2?'#ffb52b':'#fff0b0',.6*(1-j/9));return}
  g.save();g.globalAlpha=(1-j/9)*.66;y-=h*k;
  if(id===9||id===14||id===17){
@@ -7181,14 +7185,16 @@ function advanceShots(dt){
  for(let q of shots){
  let id=q.id;
  q.life-=dt;q.age+=dt;
- if([6,9,14].includes(id)){
- let near=cars.filter(c=>!c.done&&!q.seen.includes(c)&&gap(c.s,q.s)>0).sort((a,b)=>gap(a.s,q.s)-gap(b.s,q.s))[0];
+ // Bud and the footy share one rule: the next kart up the road.
+ if([0,6,9,14].includes(id)){
+ let near=q.prey=cars.filter(c=>!c.done&&!q.seen.includes(c)&&gap(c.s,q.s)>0).sort((a,b)=>gap(a.s,q.s)-gap(b.s,q.s))[0];
+ if(id===0)bud.crouch(q,near,dt);
  if(id===6)q.dip=near?clamp((gap(near.s,q.s)-8)/45,0,1):1;
  if(near)q.dx=clamp((near.x-q.x)*10,-164,164)
  }
  if(id===19&&q.age>.42)q.v=0;
  if(id===4&&q.age>.51)q.dx=q.v=0;
- if(id===6)q.v=min(335,211+q.age*345);
+ if(id===0||id===6)q.v=min(335,211+q.age*345);
  if(id===12)q.dx=q.launch*.64+87*cos(q.age*9+q.phase*tau);
  if(id===1)q.dx=sin(q.age*6)*78;
  if(id===24&&floor(q.age*2.45+.12)>floor((q.age-dt)*2.45+.12)&&nearDriver(q.s,210))
@@ -7201,17 +7207,156 @@ function advanceShots(dt){
  }
  if(id===8){lights.fly(q,dt);continue}
  q.s+=q.v*dt;q.x+=q.dx*dt;
+ if(bud.hunts(q))bud.step(q,dt);
  if(abs(q.x)>65){
  q.x=clamp(q.x,-65,65);q.dx*=-1;
  if(id===17){burst(q,gold,7);if(q.owner.player)playTake(111,.25,1+rand(.12))}
  }
  for(let c of cars)if(!c.done&&!q.seen.includes(c)&&abs(gap(c.s,q.s))<12&&abs(c.x-q.x)<(id===1?16:id===19?14:11)){
  if(id===19&&c.hop&&jump(c)>.09){q.seen.push(c);continue}
- hit(c,q.owner,id===4?.86:id===7?.34:id===6?.72:.58,id);q.seen.push(c);
+ hit(c,q.owner,id===4?.86:id===7?.34:id===0||id===6?.72:.58,id);q.seen.push(c);
  if(id===14&&q.seen.length===2){q.v=349;q.phase=-q.age*1.6;if(q.owner.player)playTake(124,.4,1.15)}
  else if(id!==10){q.life=0;break}
  }
+ if(id===0&&q.life<=0)bud.leave(q)
  }
+}
+// Matty's Bud Attack. Bud picks his kart, keeps his pace and lands his hit by
+// Lu's footy rules. Only the running is his own: each stride is timed by the
+// road he covers, so a planted paw stays where he put it.
+const bud=(()=>{
+ const size=.82,stride=53*size,leap=.34,scuffle=.85,per=5.5;
+ const angles=[0,9,19,30,43,58,75,92,112,134,157,180];
+ // Width, height, left, top and the point between his paws, for each heading.
+ const cells=[[86,129,1785,1057,43,109.8],[89,129,0,1186,39,110.8],[105,129,0,1057,45,110.8],[124,129,0,779,53,111.8],[144,128,0,651,62,111.8],[168,125,0,383,75,110.8],[186,122,0,126,84,110.8],[191,126,0,0,87,113.8],[183,135,0,248,84,117.8],[157,143,0,508,73,120.8],[115,149,0,908,51,122.8],[84,151,1513,1186,42,123.8]];
+ // The leap and the scuffle again, nearly twice as sharp, for when he fills the view.
+ const close={0:[119,225,0,1337,59.5,199,[10,11,12,13]],1:[129,225,476,1337,47.5,200,[10,11,12,13]],2:[171,225,992,1337,66.5,201,[10,11,12,13]],9:[245,234,1676,1337,116.5,202,[11,14,15,16]]},sharp=10;
+ const hunts=q=>q.id===0||q.id===6;
+ // Paint one frame. Zero is seen from behind and positive turns him right.
+ function cat(p,x,y,k,rel,frame){
+  let a=wrapAngle(rel),i=0;const flip=a<0?-1:1;a=abs(a)*180/Math.PI;
+  while(i<11&&a>(angles[i]+angles[i+1])/2)i++;
+  const m=p.getTransform(),big=close[i]&&Math.hypot(m.a,m.b)*k*size>per*1.2?close[i][6].indexOf(frame):-1;
+  let [w,h,X,Y,ox,oy]=cells[i],s=k*size/per;
+  if(big>=0){[w,h,X,Y,ox,oy]=close[i];s=k*size/sharp;frame=big}
+  p.save();p.translate(x,y);p.scale(i?flip*s:s,s);p.imageSmoothingEnabled=true;p.imageSmoothingQuality='high';p.drawImage(img.bud,X+frame*w,Y,w,h,-ox,-oy,w,h);p.restore()
+ }
+ // Frames 0 to 9 gallop, 10 crouches, 11 to 13 leap, 14 to 16 land and scuffle.
+ function frame(q){
+  const u=1-(q.dip??1);
+  if(u>.02)return u<.13?10:u<.38?11:u<.70?12:13;
+  if(q.age<leap)return q.age<.09?11:q.age<.22?12:13;
+  return floor(mod(q.s/stride,1)*10)%10
+ }
+ function height(q){
+  const w=clamp((.87-(q.dip??1))/.78,0,1),u=clamp(q.age/leap,0,1);
+  return max(9*(1-u)+17*u*(1-u),8.5*sin(.82*Math.PI*w))
+ }
+ // Lu's ball dips as it closes in. Bud reads the same distance as a pounce,
+ // and touches down softly when his kart has gone.
+ function crouch(q,near,dt){
+  const want=near?clamp((gap(near.s,q.s)-8)/45,0,1):1;
+  q.dip=want<(q.dip??1)?want:min(want,(q.dip??1)+dt*5)
+ }
+ function near(s,r){
+  let d=r;for(const c of cars)if(c===me||split.active&&c.player)d=min(d,abs(gap(s,c.s)));
+  return 1-d/r
+ }
+ function call(c){if(nearDriver(c.s,190))playTake(152,.34,.95+rand(.1))}
+ // Runs on every device in a room, between snapshots as well.
+ function step(q,dt){
+  const seat=q.prey;
+  if(seat?.player&&(seat===me||!wifi.live)&&!q.rung&&threat(q,seat)){q.rung=true;playTake(139,.4)}
+  if(q.id!==0)return;
+  q.lean=follow(q.lean||0,atan2(q.dx||0,max(60,abs(q.v))),13,dt);
+  if(q.age<leap||(q.dip??1)<.98)return;
+  const to=q.s/stride,from=to-abs(q.v)*dt/stride;
+  for(const at of [.03,.49])if(floor(to-at)>floor(from-at))land(q,at)
+ }
+ function land(q,at){
+  const fore=at>.4,side=fore?1.2:1.7,ahead=fore?6:1;
+  for(const j of [-1,1])sparks.push({kind:'spark',print:1,s:q.s+ahead*size+j*1.1,x:q.x+j*side*size,ds:0,dx:0,up:0,age:0,life:.75});
+  if(!fore)sparks.push({kind:'spark',dusty:1,s:q.s-4,x:q.x,ds:q.v*.25,dx:rand(10)-5,up:7,age:0,life:.38});
+  const close=near(q.s,230);if(close>.04)playTake(153,.36*close**1.5,(fore?1.12:.92)+rand(.08))
+ }
+ // Nobody caught: he skids to a stop in a puff of dust.
+ function leave(q){
+  if(cars.some(c=>c.clawed>scuffle-.02&&c.struck===0&&abs(gap(c.s,q.s))<40))return;
+  for(let j=0;j<9;j++)sparks.push({kind:'spark',dusty:1.5,s:q.s+rand(10)-5,x:q.x+rand(12)-6,ds:q.v*.2*rand(1),dx:rand(30)-15,up:5+rand(14),age:0,life:.45+rand(.25)});
+  if(near(q.s,230)>.1)playTake(152,.13,1.18)
+ }
+ // A guest hears who was caught, and sees who is being chased, from the host.
+ function receive(c,wasSpinning){
+  if(wasSpinning||!c.spin||c.struck!==0||c.clawed>0)return;
+  c.clawed=scuffle;
+  if(c!==me){burst(c,hues[0],14,0);if(nearDriver(c.s,190))impactSound(0,.4)}
+ }
+ function follows(list,was,targets){
+  list.forEach((q,i)=>{
+   if(!hunts(q))return;
+   const old=was.get(q.uid),j=Array.isArray(targets)?targets[i]:-1;
+   q.prey=Number.isInteger(j)?cars[j]:undefined;q.lean=old?.lean;q.rung=old?.rung;
+   if(!old&&q.id===0&&q.owner!==me)call(q.owner)
+  });
+  const here=new Set(list.map(q=>q.uid));
+  for(const q of was.values())if(q.id===0&&!here.has(q.uid))leave(q)
+ }
+ function run(q,x,y,k){
+  const h=height(q),f=frame(q),rel=tangent(q.s)+(q.lean??atan2(q.dx||0,max(60,abs(q.v))))-cameraAngle()-Math.atan((x-320)/F);
+  g.save();if(!shotPose)g.globalAlpha*=clamp((17-k)/7,0,1);
+  glow(g,x,y-(h+6)*k,k*13,k*11,'#8fb2ff',.42);
+  if(f>9)oval(x,y,k*(4.4+4*abs(sin(rel)))*(1-h*.025),k*1.5,'#080f235e');
+  cat(g,x,y-h*k,k,rel,f);g.restore()
+ }
+ function paw(p,x,y,r,col,flat=1){
+  p.fillStyle=col;p.beginPath();p.ellipse(x,y+r*.22*flat,r*.56,r*.46*flat,0,0,tau);
+  for(const [a,b] of [[-.62,-.22],[-.23,-.62],[.23,-.62],[.62,-.22]]){p.moveTo(x+(a+.2)*r,y+b*r*flat);p.ellipse(x+a*r,y+b*r*flat,r*.2,r*.27*flat,0,0,tau)}
+  p.fill()
+ }
+ // Paw prints fade on the road behind him; dust kicks up from the push-off.
+ function mark(f,x,y,k){
+  const u=f.age/f.life;if(k>12)return;
+  g.save();
+  if(f.print){g.globalAlpha=(1-u)*.5;paw(g,x,y,1.25*k*size,'#eaf2ff',.42)}
+  else{const r=(1.5+4.5*u)*k*f.dusty;glow(g,x,y-k*(1+f.up*f.age),r,r*.8,night?'#a99ad0':'#eadfca',.5*(1-u)*clamp((13-k)/5,0,1))}
+  g.restore()
+ }
+ // All claws on the back of the kart he caught: dust, paws and a grin.
+ function brawl(c){
+  if(!(c.clawed>0))return;
+  const age=scuffle-c.clawed,off=clamp((.2-c.clawed)/.2,0,1),beat=floor(age*11),side=beat%4<2?1:-1;
+  g.save();
+  for(let j=0;j<8;j++){const a=j*tau/8+age*9,r=9+2.5*sin(age*31+j*2);glow(g,r*cos(a),-8+r*.5*sin(a),7.5,6.5,j%2?'#f4ead6':'#cfd8ee',.62*(1-off)*min(1,age*9))}
+  g.globalAlpha*=1-off*off;
+  const x=1.6*sin(age*44),y=-7.5-1.4*abs(sin(age*27))-off*9;
+  cat(g,x,y,.92,side*(2.33+.12*sin(age*23)),off>0?11:age<.09?14:15+beat%2);
+  for(let j=0;j<3;j++){const a=age*7+j*tau/3;star(13*cos(a),-23+3.5*sin(a),1.35)}
+  // Three claw strokes, thin at both ends.
+  const swipe=mod(age*5.5,1);g.fillStyle=white;g.globalAlpha*=clamp((1-swipe)*1.6,0,1);
+  for(let j=-1;j<2;j++){const X=side*(-9.5+j*2),e=min(1,swipe*2.6);g.beginPath();g.moveTo(X,-14);g.quadraticCurveTo(X-side*2.1,-14+4*e,X-side*.6,-14+9*e);g.quadraticCurveTo(X-side*1.2,-14+4*e,X,-14);g.fill()}
+  g.restore()
+ }
+ // Everyone sees the same paw over the kart he is after.
+ function tagged(c){
+  if(c===me&&!shotPose||c.done)return;
+  const q=shots.find(q=>q.id===0&&q.prey===c&&gap(c.s,q.s)<430);if(!q)return;
+  const k=abs(g.getTransform().a)/pixel||1,r=max(4.4,8.5/k)*(1+.12*sin(t*13)),y=-22-r-1.2*abs(sin(t*6.5));
+  glow(g,0,y,r*2.3,r*2.3,'#6181ff',.75);oval(0,y,r*1.32,r*1.32,navy);oval(0,y,r*1.14,r*1.14,'#6181ff');paw(g,0,y+r*.08,r*.86,white)
+ }
+ // The rival in his sights gets the footy's warning, with an arrow back to him.
+ function threat(q,c){const d=gap(c.s,q.s);return q.owner!==c&&d>0&&d<270}
+ function warn(cx,y=118,z=1){
+  if(count>0||me.done||finT)return;
+  const q=shots.find(q=>hunts(q)&&q.prey===me&&threat(q,me));if(!q)return;
+  const a=pos(q.s,q.x),b=pos(me.s,me.x);
+  incoming(q.id,wrapAngle(atan2(a.y-b.y,a.x-b.x)-cameraAngle())*(cheats.on(8)?-1:1),cx,y,z)
+ }
+ return {size,stride,scuffle,hunts,cat,paw,frame,height,crouch,call,step,leave,receive,follows,run,mark,brawl,tagged,warn}
+})();
+// One red plate for anything that hunts you, in a race or in the arena.
+function incoming(id,a,x,y,k=1){
+ const beat=mod(t*6,1)<.6;g.save();g.translate(x,y);g.scale(k,k);slab(-58,-11,116,22,'#ff4754',6,.9);icon(id,-44,0,id?17:21,t);signal('INCOMING!',12,.6,14,beat?white:'#ffd2c9','#ff7a6b');
+ g.rotate(a);g.fillStyle='#ff4754';g.strokeStyle=navy;g.lineWidth=2;const p=new Path2D('M0 -34L9 -20L0 -24L-9 -20Z');g.stroke(p);g.fill(p);g.restore()
 }
 // Nina's Lights Out. The bulb holds one compass heading, so it runs dead
 // straight across a bend and comes off the barrier at the angle it went in.
@@ -7478,11 +7623,6 @@ function powerAura(c){
  let a=t*5+j*2.4,r=19-mod(t*19+j*4,14);
  line(cos(a)*r,-4+sin(a)*r*.45,cos(a)*(r-4),-4+sin(a)*(r-4)*.45,j%2?pinkLight:white,.55)
  }
- if(c.skill&&id===0){
- for(let s of [-1,1])for(let j=0;j<4;j++){
- let y=-16+mod(t*14+j*5,20);
- line(10*s,y,12*s,y-2,aqua,.6);line(12*s,y-2,12*s,y-5,aqua,.6);oval(12*s,y-5,.8,.8,white)
- }}
  if(c.skill&&id===13)for(let j=0;j<9;j++)star(12*cos(t*6+j*.7),-7+12*sin(t*6+j*.7),1.35);
  if(boosters.on(c))glow(g,0,-.5,17,6,'#ff7a1e',.55+.12*sin(t*41));
  if(c.turbo>0)for(let j=0;j<3;j++){
@@ -7493,12 +7633,12 @@ function powerAura(c){
 const pinkLight='#ff82ef';
 function statusArt(c){
  if(c.wrapped)icon(9,0,-8,19);
- lights.spent(c);
+ lights.spent(c);bud.tagged(c);bud.brawl(c);
  if(c.spin&&c.struck!=null){
  let id=c.struck;
  if(id===19)for(let s of [-1,1])oval(s*6,-1,4,1.5,'#1c123a');
  if(id===4)for(let s=-2;s<=2;s++)oval(s*2,-11+sin(s)*2,2,2,white);
- for(let j=0;j<3;j++){
+ if(id!==0)for(let j=0;j<3;j++){
  let a=j*tau/3+t*8;
  icon(id,cos(a)*8,-17+sin(a)*2,5)
  }
@@ -7611,11 +7751,9 @@ function idleDriver(id,x,y,height){
  switch(id){
  case 17:prop(23,37,84-36*abs(bob),23);break
  case 0:{
-  let h=35+4*flow;glow(g,-38,h,19,19,aqua,.54);prop(0,-38,h,25);
-  for(let j=0;j<3;j++)box(-43+j*5,52+mod(time*15+j*6,14),2,3,aqua);
-  g.save();g.translate(-29,81);g.rotate(-.11);
-  path('M-18 -8H18V10H-18Z','#223650','#85cfdf',1.4);
-  for(let j=0;j<10;j++)box(-16+j%5*6.7,-5+floor(j/5)*7,5,4,j===floor(mod(time*9,10))?white:aqua);g.restore();break
+  // Bud laps the card, there and back, a paw's width from the edge.
+  const lap=mod(time,3.6)/1.8,back=lap>=1,u=lap%1,px=(back?1-u:u)*170-85;
+  bud.cat(g,px,91,1.72,(back?-1:1)*(u<.12||u>.88?1.05:1.6),floor(mod(u*170/(bud.stride*1.72)*1.05,1)*10));break
  }
  case 1:{
   let hop=max(0,sin(beat*.7));prop(1,-36,81-hop*8,33,time*.32,-.15*hop);
@@ -8028,6 +8166,7 @@ function sceneArt(){
  for(const [key,x,y,d] of [['gear8',640,0,256],['spentBulb',656,256,224],['gear11',896,0,256]]){
   const a=img[key]=surface(d,d);a.getContext('2d').drawImage(img.bulb,-x,-y)
  }
+ img.gear0=img.budFace;
  const bands=[0,160,308,445,579,724];
  for(let j=0;j<5;j++){
  const a=surface(skyWidth,108),p=a.getContext('2d');
@@ -11033,7 +11172,7 @@ const split=(()=>{
   if(count>0||clock<.8){
    g.save();g.translate(160,182);g.scale(.69,.69);g.translate(-320,-180);
    gridLights();g.restore()
-  }else{warnings(160);announce(160,64,.74)}
+  }else{warnings(160);bud.warn(160,96,.8);announce(160,64,.74)}
   driftMeter(174,290,112)
  }
  // A quarter of the screen: only what a glance needs, tucked in the corners.
@@ -11051,7 +11190,7 @@ const split=(()=>{
   if(duration||c.boost)text(duration?(c.dark?'DARK':c.magnet?'MAGNET':'GUARD')+' '+Math.ceil(duration):'TURBO',314,9,9,duration?col:'#8dfff0','right');
   if(count>0||clock<.8){
    g.save();g.translate(160,92);g.scale(.52,.52);g.translate(-320,-180);gridLights();g.restore()
-  }else{g.save();g.translate(0,-22);g.scale(1,.8);warnings(160);g.restore();announce(160,48,.62)}
+  }else{g.save();g.translate(0,-22);g.scale(1,.8);warnings(160);g.restore();bud.warn(160,76,.7);announce(160,48,.62)}
   g.save();g.translate(160,162);g.scale(.72,.72);driftMeter(0,0,112);g.restore()
  }
  function finished(c,h){
@@ -11533,7 +11672,8 @@ const wifi=(()=>{
   });
   const b=boxes.map(b=>[b.taken,...team.map((p,i)=>b.row[i+1]||0)]);
   send(['f',epoch,++serial,count,clock,list,b,shots.map(q=>[cars.indexOf(q.owner),pack(q,shotFields)]),
-   rings.map(r=>[cars.indexOf(r.c),r.id,r.life,r.radius,r.s,r.x]),timeout,cars.map(c=>round((c.dark||0)*100)/100)],-1,true)
+   rings.map(r=>[cars.indexOf(r.c),r.id,r.life,r.radius,r.s,r.x]),timeout,cars.map(c=>round((c.dark||0)*100)/100),
+   shots.map(q=>q.prey&&bud.hunts(q)?cars.indexOf(q.prey):-1)],-1,true)
  }
  function applyFrame(a){
   const safe=v=>v===null||typeof v==='boolean'||Number.isFinite(v);
@@ -11547,7 +11687,7 @@ const wifi=(()=>{
    let [row,r]=a[5][i];
    if(row.length!==fields.length||!row.every(safe)||!row.slice(0,4).every(Number.isFinite))throw Error();
    const old={s:c.s,x:c.x,yaw:c.yaw,heading:c.heading,spin:c.spin,boost:c.boost,lap:c.lap,hold:c.hold,air:c.air,charges:c.charges,item:c.item,guard:c.guard};
-   unpack(c,fields,row);c.hold=c.item!==null;
+   unpack(c,fields,row);c.hold=c.item!==null;bud.receive(c,old.spin);
    if(c.hold&&!powers[c.item])throw Error();
    if(c===me){
     if(!Array.isArray(r)||!Number.isFinite(r[0])||!Array.isArray(r[3])||!r[3].every(Number.isFinite)||typeof r[4]!=='string')throw Error();
@@ -11585,6 +11725,7 @@ const wifi=(()=>{
   const trails=new Map(shots.map(q=>[q.uid,q.trail])),flying=new Map(shots.map(q=>[q.uid,q]));
   shots=a[7].map(([i,row])=>unpack({owner:cars[i],trail:trails.get(row[0])||[]},shotFields,row));
   for(const q of shots)if(q.id===8){const was=flying.get(q.uid);if(was){q.rang=was.rang;if(was.dx*q.dx<0&&abs(q.x)>38)lights.tink(q)}}
+  bud.follows(shots,flying,a[11]);
   rings=a[8].map(([i,id,life,radius,s,x])=>({c:cars[i],id,life,radius,s,x}))
  }
  function controls(){
@@ -11605,7 +11746,7 @@ const wifi=(()=>{
   }
   for(let q of shots){
    q.trail.unshift({s:q.s,x:q.x,h:flight(q)});if(q.trail.length>8)q.trail.pop();
-   q.age+=dt;q.s+=q.v*dt;q.x+=q.dx*dt}
+   q.age+=dt;q.s+=q.v*dt;q.x+=q.dx*dt;if(bud.hunts(q))bud.step(q,dt)}
  }
  function tick(dt){
   if(loading)return;
@@ -12485,12 +12626,12 @@ const tape=(()=>{
  function reset(){frames=[];next=0}
  function lean(c){return c.player?chassisAngle(c)-c.slide*.38:c.yaw*1.5}
  function row(c){
-  return [c.s,c.x,lean(c),c.air||0,(c.boost>0?1:0)|(c.spin>0?2:0)|(c.trick>0?4:0)|(c.dark>0?8:0)|(c.guard>0?16:0)|(c.throwTime>0?32:0),c.drift||0,c.slide||0,c.v,c.trickDir||1,c.skill||0]
+  return [c.s,c.x,lean(c),c.air||0,(c.boost>0?1:0)|(c.spin>0?2:0)|(c.trick>0?4:0)|(c.dark>0?8:0)|(c.guard>0?16:0)|(c.throwTime>0?32:0)|(c.clawed>0?64:0),c.drift||0,c.slide||0,c.v,c.trickDir||1,c.skill||0]
  }
  function step(){
   if(clock<next||frames.length>2600)return;
   next+=rate;if(next<clock)next=clock+rate;
-  frames.push({at:clock,cars:cars.map(row),shots:shots.map(q=>({uid:q.uid,id:q.id,s:q.s,x:q.x,age:q.age,phase:q.phase,dip:q.dip,v:q.v,launch:q.launch,owner:q.owner}))})
+  frames.push({at:clock,cars:cars.map(row),shots:shots.map(q=>({uid:q.uid,id:q.id,s:q.s,x:q.x,age:q.age,phase:q.phase,dip:q.dip,v:q.v,dx:q.dx,lean:q.lean,prey:q.prey,launch:q.launch,owner:q.owner}))})
  }
  const mix=(a,b,u)=>a+(b-a)*u;
  function sample(at){
@@ -12501,7 +12642,7 @@ const tape=(()=>{
  }
  function pose(c,r,q,u){
   c.s=mix(r[0],q[0],u);c.x=mix(r[1],q[1],u);c.air=r[3]&&q[3]>r[3]+.2?r[3]:mix(r[3],q[3],u);c.v=mix(r[7],q[7],u);
-  const f=r[4];c.boost=f&1?.8:0;c.spinning=!!(f&2);c.dark=f&8?1:0;c.guard=f&16?1:0;c.throwTime=f&32?.2:0;c.skill=r[9];
+  const f=r[4];c.boost=f&1?.8:0;c.spinning=!!(f&2);c.dark=f&8?1:0;c.guard=f&16?1:0;c.throwTime=f&32?.2:0;c.skill=r[9];c.clawed=f&64?max(.02,(c.clawed||bud.scuffle)-.0167):0;
   c.drift=r[5];c.slide=r[6];c.trickDir=r[8];c.angle=r[2]+wrapAngle(q[2]-r[2])*u;
   c.spin=c.spinning?max(.05,(c.spin||.42)-.0167):0;c.spinTime=.42;
   if(f&4){c.trickLen=.46;c.trick=max(.03,(c.trick||.46)-.0167)}else c.trick=0
@@ -12858,7 +12999,7 @@ const replay=(()=>{
   const saved=[cars,me,clock,shots,rings,sparks,count,finT];
   try{
    cars=cast;me=cast[who];clock=at;rings=[];sparks=[];count=0;finT=0;
-   shots=(kept?.a.shots||[]).map(q=>{const n=kept.b.shots.find(p=>p.uid===q.uid);return {...q,trail:[],s:n?tape.mix(q.s,n.s,kept.u):q.s,x:n?tape.mix(q.x,n.x,kept.u):q.x,age:q.age+kept.u*tape.rate,owner:cast[max(0,saved[0].indexOf(q.owner))]||cast[0]}});
+   shots=(kept?.a.shots||[]).map(q=>{const n=kept.b.shots.find(p=>p.uid===q.uid);return {...q,trail:[],s:n?tape.mix(q.s,n.s,kept.u):q.s,x:n?tape.mix(q.x,n.x,kept.u):q.x,age:q.age+kept.u*tape.rate,owner:cast[max(0,saved[0].indexOf(q.owner))]||cast[0],prey:q.prey&&cast[saved[0].indexOf(q.prey)]}});
    for(const c of cast)c.lap=clamp(floor(c.s/L),0,2);
    shotPose=tv.aim(me,at);world();tv.mask(at)
   }finally{shotPose=null;[cars,me,clock,shots,rings,sparks,count,finT]=saved}
@@ -13615,8 +13756,7 @@ const battle=(()=>{
  }
  function chase(c,x,y,k=1){
   if(!(c.chased>time0))return;const q=items.find(o=>o.id===FOOTY&&o.target===c);if(!q)return;
-  const a=wrapAngle(atan2(q.y-c.py,q.x-c.px)-c.view)*(cheats.on(8)?-1:1),beat=mod(t*6,1)<.6;g.save();g.translate(x,y);g.scale(k,k);slab(-58,-11,116,22,'#ff4754',6,.9);icon(FOOTY,-44,0,17,t);signal('INCOMING!',12,.6,14,beat?white:'#ffd2c9','#ff7a6b');
-  g.rotate(a);g.translate(0,0);g.fillStyle='#ff4754';g.strokeStyle=navy;g.lineWidth=2;const p=new Path2D('M0 -34L9 -20L0 -24L-9 -20Z');g.stroke(p);g.fill(p);g.restore()
+  incoming(FOOTY,wrapAngle(atan2(q.y-c.py,q.x-c.px)-c.view)*(cheats.on(8)?-1:1),x,y,k)
  }
  // The can and the balaclava both run on a timer, shown as a draining bar.
  function powerBar(c,x,y,k=1){

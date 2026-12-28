@@ -571,11 +571,72 @@ const checks={
   await guest.waitForFunction('!me.dark&&!me.dim',null,{timeout:6000});
   // A guest throws one of their own. The host runs it and both phones see it bounce.
   await guest.evaluate(()=>{window.qaTinks=0;window.qaSeen=[];const o=lights.tink;setInterval(()=>{for(const q of shots)if(q.id===8)window.qaSeen.push([q.uid,q.x])},15)});
-  await host.evaluate(()=>{const c=cars.find(c=>c.player&&c!==me);c.item=8;c.charges=1;c.hold=true;c.rollT=c.delay=0;c.spin=0;for(const o of cars)if(o!==c&&!o.player)o.air=9;use(c);const q=shots.find(q=>q.id===8);q.a=tangent(q.s)+.6;window.qaShot=q});
-  await guest.waitForFunction('window.qaSeen.length>8',null,{timeout:4000});
+  await host.evaluate(()=>{const c=cars.find(c=>c.player&&c!==me);c.item=8;c.charges=1;c.hold=true;c.rollT=c.delay=0;c.spin=0;for(const o of cars)if(o!==c)o.air=9;c.immune=0;use(c);const q=shots.find(q=>q.id===8);q.a=tangent(q.s)+.6;window.qaShot=q});
+  await guest.waitForFunction('window.qaSeen.length>8',null,{timeout:9000});await host.evaluate(()=>{for(const o of cars)o.air=0});
   await host.evaluate(()=>{const q=window.qaShot;q.life=0;me.immune=me.guard=me.spin=0;lights.strike(me,cars.find(c=>c.player&&c!==me))});
   await host.waitForFunction('me.dim>.95',null,{timeout:2000});eq(await guest.evaluate(()=>me.dim||0),0,'the thrower sees fine');
   return errors
+ },
+ async 'bud attack: chase and pounce'(b,s){
+  const {page,errors}=await open(b,s,{context:small});await park(page);await page.evaluate(sim);
+  const r=await page.evaluate(()=>{
+   const out={},random=Math.random;let k=7;
+   const clear=c=>{k=7;Math.random=()=>(k=(k*16807)%2147483647)/2147483647;pick=0;qaGrid(c);ramps.length=0;pads.length=0;attractions.length=0;coins.length=0;shots=[];sparks=[];for(const c of cars)c.immune=c.guard=c.dark=c.spin=c.clawed=c.air=0;for(const c of cars)if(c!==me){c.s=-900;c.x=60;c.v=0}};
+   // The same throw at a weaving kart, once with Lu's footy and once with Bud.
+   const chase=(id,map,from,dt,setup)=>{
+    clear(map);me.s=from;me.x=-30;const v=cars[3],path=[];v.s=from+150;v.x=20;v.v=150;setup&&setup(v);
+    me.item=id;me.hold=true;me.charges=1;me.delay=me.rollT=0;use(me);let hitAt=null,last=null;
+    for(let i=0;i<4.6/dt&&shots.length;i++){
+     v.s+=v.v*dt;v.x=30*sin(i*dt*2.2);const q=shots[0],was=[q.dip,bud.frame({...q,id:0}),bud.height(q)];advanceShots(dt);path.push(round(q.s*100),round(q.x*100));last=[gap(v.s,q.s),was];
+     if(q.life<=0&&v.spin){hitAt=[round(v.spinTime*1000),round(v.v*10),round(v.immune*1000),v.struck];break}
+     shots=shots.filter(q=>q.life>0)
+    }
+    return {path:JSON.stringify(path),hitAt,last,v}
+   };
+   let same=0,hits=0,n=0;const poses=new Set(),gaps=[],bends=[];
+   for(let map=0;map<routes.length;map++)for(const from of [300,1100,1900]){
+    const a=chase(6,map,from,1/90),b=chase(0,map,from,1/90);n++;same+=a.path===b.path&&JSON.stringify(a.hitAt&&a.hitAt.slice(0,3))===JSON.stringify(b.hitAt&&b.hitAt.slice(0,3));
+    if(b.hitAt){hits++;poses.add(b.last[1][1]);gaps.push(b.last[0],b.last[1][2])}
+    bends.push(abs(wrapAngle(tangent(from+500)-tangent(from))))
+   }
+   out.tried=[n,same,hits];out.bends=max(...bends);out.poses=[...poses].sort();out.gap=[min(...gaps.filter((v,i)=>i%2===0)),max(...gaps.filter((v,i)=>i%2===0))];out.height=[min(...gaps.filter((v,i)=>i%2)),max(...gaps.filter((v,i)=>i%2))];
+   // Shields and jumps beat him exactly as they beat the ball.
+   const dodge=(id,f)=>{const r=chase(id,8,300,1/90,f);return [r.v.spin||0,r.v.clawed||0,shots.length]};
+   out.shield=[dodge(6,v=>v.immune=9),dodge(0,v=>v.immune=9)];out.jump=[dodge(6,v=>v.air=9),dodge(0,v=>v.air=9)];
+   // Nobody ahead: four seconds down the road, then gone.
+   clear(8);me.s=200;me.item=0;me.hold=true;me.charges=1;me.delay=me.rollT=0;use(me);let time=0;for(;shots.length&&time<9;time+=1/90){advanceShots(1/90);shots=shots.filter(q=>q.life>0)}out.alone=round(time*10)/10;
+   // His paws land one stride apart at any frame rate.
+   out.steps=[1/30,1/60,1/90].map(dt=>{clear(8);me.s=200;me.item=0;me.hold=true;me.charges=1;me.delay=me.rollT=0;use(me);sparks=[];const q=shots[0];for(let i=0;i<1.6/dt;i++)advanceShots(dt);const at=sparks.filter(f=>f.print).map(f=>f.s);return round((max(...at)-min(...at))/(at.length/4)*10)/10});out.stride=bud.stride;
+   // The warning: one beep, and a plate for the racer in his sights.
+   out.warn=[6,0].map(id=>{clear(8);const c=cars[3];me.s=600;me.x=0;me.v=120;c.s=480;c.x=0;c.item=id;c.hold=true;c.charges=1;c.delay=0;const play=playTake,plate=incoming;let beeps=0,plates=new Set();playTake=(i,...a)=>{if(i===139)beeps++;return play(i,...a)};incoming=(i,a)=>{plates.add(i);out.arrow=abs(a)>2.4};
+    use(c);const q=shots[0];for(let i=0;i<30;i++){advanceShots(1/90);buttons=[];bud.warn()}playTake=play;incoming=plate;return [q.prey===me,beeps,[...plates].join()]});
+   Math.random=random;
+   // Name, words and picture, and nothing left of the old special.
+   out.words=[special(0),powers[0][0],/Bud/.test(powers[0][1]),img.gear0===img.budFace,!JSON.stringify(powers).includes('OVERDRIVE')];
+   // Every heading and pose is painted, and none is cut off by its cell.
+   const c=surface(420,300).getContext('2d'),bad=[];out.cells=0;
+   for(let h=0;h<12;h++)for(let f=0;f<17;f++){c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,420,300);bud.cat(c,210,200,6,[0,9,19,30,43,58,75,92,112,134,157,180][h]*Math.PI/180*(f%2?1:-1),f);const d=c.getImageData(0,0,420,300).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i]>128)n++;out.cells++;if(n<2200)bad.push([h,f,n])}
+   out.bad=bad;return out
+  });
+  ok(r.tried[0]===r.tried[1]&&r.tried[2]>r.tried[0]*.9,'same chase and same hit as the footy '+r.tried);ok(r.bends>1.2,'round real bends '+r.bends);
+  ok(r.poses.every(f=>f===12||f===13),'he is mid-pounce when it counts '+r.poses);ok(r.gap[0]>-1&&r.gap[1]<12&&r.height[0]>2,'pounce reaches the kart '+r.gap+' at height '+r.height);
+  eq(r.shield[0],r.shield[1],'shield');eq(r.shield[1],[0,0,0],'shield holds');eq(r.jump[0],r.jump[1],'jump');eq(r.jump[1],[0,0,0],'jump clears him');ok(Math.abs(r.alone-4)<.1,'runs four seconds '+r.alone);
+  ok(r.steps.every(v=>Math.abs(v-r.stride)<r.stride*.12),'paws land a stride apart '+r.steps+' / '+r.stride);eq(r.warn,[[true,1,'6'],[true,1,'0']],'same warning for both');ok(r.arrow,'arrow points back');
+  eq(r.words,[0,'BUD ATTACK',true,true,true],'name and icon');eq([r.cells,r.bad],[204,[]],'every pose painted');return errors
+ },
+ async 'bud attack: over Wi-Fi'(b,s){
+  const {pages,host,guests,errors}=await room(b,s,3);
+  await guests[0].evaluate(()=>{pick=0});for(const g of guests)await press(g,'ready');await host.waitForTimeout(200);await press(host,'start race');
+  await Promise.all(pages.map(p=>p.waitForFunction("state==='race'&&count===0",null,{timeout:25000})));
+  for(const p of pages)await p.evaluate(()=>{window.qaSeen=[];window.qaHit=[];let was=new Set();setInterval(()=>{for(const q of shots)if(q.id===0&&q.prey)qaSeen.push(cars.indexOf(q.prey));cars.forEach((c,i)=>{if(c.clawed>0&&!was.has(i)){was.add(i);qaHit.push(i)}})},12)});
+  // The first guest sends Bud after the second. The rest are parked well clear.
+  const plan=await host.evaluate(()=>{const [a,v]=cars.filter(c=>c.player&&c!==me);window.qaHold=setInterval(()=>{for(const c of cars)if(c!==a&&c!==v){c.s=a.s-300;c.v=0;c.hold=false}v.immune=v.guard=v.air=0;if(!v.spin){v.s=a.s+260;v.x=10}},8);a.immune=9;a.item=0;a.charges=1;a.hold=true;a.rollT=a.delay=a.spin=0;use(a);return [cars.indexOf(a),cars.indexOf(v)]});
+  await Promise.all(pages.map(p=>p.waitForFunction('qaHit.length>0',null,{timeout:12000})));await host.evaluate(()=>clearInterval(window.qaHold));
+  for(const [i,p] of pages.entries()){
+   const r=await p.evaluate(()=>[[...new Set(qaSeen)],qaHit]);
+   eq(r,[[plan[1]],[plan[1]]],'device '+i+' sees the same target and the same hit')
+  }
+  ok(await guests[1].evaluate(()=>me.run.notice.includes('BUD ATTACK')),'the racer is told who hit them');return errors
  },
  async 'rocket boosters'(b,s){
   const {page,errors}=await open(b,s,{context:small});await park(page);await page.evaluate(sim);
