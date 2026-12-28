@@ -8,7 +8,7 @@ Run `python3 tools/restore_archives.py` from the repository root. This verifies 
 
 | Location | Edition | Status |
 | --- | --- | --- |
-| repository root | Web game 2.13 | Live GitHub Pages; four files index.html, art.js, sound.js, peerjs.min.js; fullscreen beside Settings. Preserve this deployment. When art.js or sound.js changes, change its `?v=` in index.html too, or browsers can mix old and new files for ten minutes. Version 2.9 was live until commit `ef08a02`. |
+| repository root | Web game 2.14 | Live GitHub Pages; four files index.html, art.js, sound.js, peerjs.min.js; fullscreen beside Settings. Preserve this deployment. When art.js or sound.js changes, change its `?v=` in index.html too, or browsers can mix old and new files for ten minutes. Version 2.9 was live until commit `ef08a02`. |
 | `source/v2.7/` | Original 2.7 editable source | JS modules, source artwork, recordings, audio masters, Android TV Java source, original build scripts. Read START-HERE.md. |
 | `source/n64/` | Native LucasKart 64 | C source, libdragon preview + Tiny3D, build scripts, generated assets, tools for source conversion. Read README.md. |
 | `source/arcade/` | Original 2.10 Arcade web distribution | Newer than 2.9; five cups, time trials, replay/demo, four battle arenas, eleven cheats and N64 rules; do not replace root until tested/approved. |
@@ -36,4 +36,4 @@ Recovered APK certificate SHA-256 (read from embedded signing certificates):
 
 ## Preserve user decisions
 
-Original-game-first: don't substitute Overdrive. The root web version is 2.13; the owner approved 2.11 to replace 2.9, then 2.12 (rocking drift, polish pass), then 2.13 (Battle over Wi-Fi); 2.10 was delivered separately for testing. Keep fullscreen beside Settings. 2.9/2.10 mobile physical multiplayer and 2.10 Android controller testing need real-hardware verification. Use recovered assets instead of spending more ElevenLabs credits unless explicitly requested.
+Original-game-first: don't substitute Overdrive. The root web version is 2.14; the owner approved 2.11 to replace 2.9, then 2.12 (rocking drift, polish pass), then 2.13 (Battle over Wi-Fi), then 2.14 (Bud Attack, Lights Out, rocket boosters; numbers in `docs/specials-2.14.md`, artwork models in `tools/art`); 2.10 was delivered separately for testing. Keep fullscreen beside Settings. 2.9/2.10 mobile physical multiplayer and 2.10 Android controller testing need real-hardware verification. Use recovered assets instead of spending more ElevenLabs credits unless explicitly requested.

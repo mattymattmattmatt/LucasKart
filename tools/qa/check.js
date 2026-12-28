@@ -459,6 +459,199 @@ const checks={
   await Promise.all(pages.map(p=>p.waitForFunction("state==='race'&&count===0",null,{timeout:25000})));
   return errors
  },
+ async 'lights out: flight and hits'(b,s){
+  const {page,errors}=await open(b,s,{context:small});await park(page);await page.evaluate(sim);
+  const r=await page.evaluate(()=>{
+   const out={},alone=()=>{for(const c of cars)if(c!==me){c.s=me.s-500;c.x=60;c.v=0}};
+   const clear=(c=8)=>{pick=8;qaGrid(c);ramps.length=0;pads.length=0;attractions.length=0;coins.length=0;shots=[];for(const c of cars)c.immune=c.guard=c.dark=c.dim=c.spin=0};
+   // Dead straight across the bends of every circuit, whatever the road does,
+   // and off the barrier at the angle it went in.
+   let worst=0,bounces=0,off=0,rail=0;
+   for(let map=0;map<routes.length;map+=2)for(const lean of [0,.5,-.8]){
+    clear(map);alone();const q=lights.throw({...me,player:0,yaw:lean,s:500+map*40,x:10});let from=null,dir=0;q.owner=me;q.life=4;
+    for(let i=0;i<340&&q.life>0;i++){
+     const a=q.a,p=pos(q.s,q.x);
+     if(!from||a!==dir){from=p;dir=a}
+     else worst=max(worst,abs((p.x-from.x)*sin(a)-(p.y-from.y)*cos(a)));
+     lights.fly(q,1/90);rail=max(rail,abs(q.x));
+     if(q.a!==a){const road=tangent(q.s),i0=abs(wrapAngle(a-road)),i1=abs(wrapAngle(q.a-road));bounces++;off=max(off,abs(max(.11,i0)-i1));from=null}
+    }
+   }
+   Object.assign(out,{worst,bounces,off,rail});
+   // The item button sends it where the kart points.
+   clear();alone();me.v=150;for(let i=0;i<40;i++)update(1/90);me.item=null;me.charges=1;me.hold=true;me.delay=me.rollT=0;use(me);
+   const q=shots[0];out.thrown=[shots.length,q.id,round(abs(wrapAngle(q.a-tangent(me.s)-chassisAngle(me)))*100)];
+   // It ignores the kart beside the line, then takes the first of two on it.
+   clear();alone();const [,wideKart,first,second]=cars;me.x=0;me.s=100;
+   const line=lights.throw({...me,player:0,yaw:0});line.owner=me;const at=d=>{const t0={...line};for(let i=0;i<d;i++)lights.fly(t0,1/90);return t0};
+   const a1=at(20),a2=at(34),beside=at(10);Object.assign(wideKart,{s:beside.s,x:beside.x+26});Object.assign(first,{s:a1.s,x:a1.x});Object.assign(second,{s:a2.s,x:a2.x});
+   const heading=line.a;while(line.life>0)lights.fly(line,1/90);
+   out.hit=[!wideKart.dark,first.dark===lights.span,!second.dark,line.a===heading];out.sign=sparks.filter(f=>f.sign&&f.c===first).length;
+   // Over a jumping kart, and into a shield.
+   clear();const v=cars[1],throwAt=()=>{const q=lights.throw({...me,player:0,yaw:0,s:v.s-40,x:v.x});q.owner=me;for(let i=0;i<20&&q.life>0;i++)lights.fly(q,1/90);return q.life>0};
+   v.s=400;v.x=0;v.air=.5;out.jumped=[throwAt(),v.dark];v.air=0;v.immune=3;out.shield=[throwAt(),v.dark];v.immune=0;out.struck=[throwAt(),v.dark];
+   // Two and a half seconds dark, half a second back. A second hit restarts it.
+   const timing=again=>{clear();alone();let held=0,peak=0,n=0;lights.strike(me,cars[1]);
+    while((me.dark||me.dim)&&n<900){update(1/90);n++;if(me.dim>=.999)held=n;peak=max(peak,me.dim);if(again&&n===135)lights.strike(me,cars[1])}
+    return [round(held/9)/10,round(n/9)/10,peak]};
+   out.once=timing();out.twice=timing(true);
+   // Same steering, same speed, light or dark.
+   const random=Math.random,drive=dark=>{let k=7;Math.random=()=>(k=(k*16807)%2147483647)/2147483647;clear(8);alone();if(dark)lights.strike(me,cars[1]);
+    for(let i=0;i<270;i++){steerInput=()=>sin(i/40);update(1/90)}return [me.s,me.x,me.v,me.heading].map(n=>round(n*1e4))};
+   const lit=drive(false),dark=drive(true);steerInput=()=>0;out.same=JSON.stringify(lit)===JSON.stringify(dark);
+   // A computer racer lifts for the bends, for as long as it is in the dark.
+   const lap=dark=>{let k=7;Math.random=()=>(k=(k*16807)%2147483647)/2147483647;clear(2);const c=cars[1];for(const o of cars)if(o!==c)o.s=-900;c.s=0;c.x=0;c.v=170;c.top=176;let sum=0,n=0,drift=0;
+    for(let i=0;i<90*25;i++){c.dark=dark?3:0;c.hold=false;c.boost=0;me.s=c.s-600;me.v=0;update(1/90);if(abs(wrapAngle(tangent(c.s+92)-tangent(c.s+4)))>.4){sum+=c.v;n++}drift+=c.slide?1:0}return [round(sum/n),drift,round(c.s)]};
+   out.cpu=[lap(false),lap(true)];Math.random=random;return out
+  });
+  ok(r.worst<3,'flies straight, '+r.worst.toFixed(2));ok(r.bounces>30,'ricochets '+r.bounces);ok(r.off<.06,'bounce angle, out by '+r.off.toFixed(3));ok(r.rail<=65.01,'stays on the road');
+  eq(r.thrown,[1,8,0],'thrown the way the kart points');eq(r.hit,[true,true,true,true],'no homing, first contact only');eq(r.sign,1,'sparks spell it');
+  eq(r.jumped,[true,0],'passes under a jump');eq(r.shield,[false,0],'bursts on a shield');eq(r.struck,[false,3],'hits');
+  eq(r.once,[2.5,3,1],'dark for 2.5 s, back in .5');eq(r.twice,[4,4.5,1],'a second hit restarts the clock');ok(r.same,'steering and speed unchanged');
+  ok(r.cpu[0][1]>0&&r.cpu[1][0]<r.cpu[0][0]*.8&&r.cpu[1][1]===0&&r.cpu[1][2]>r.cpu[0][2]*.8,'computer racer is careful '+JSON.stringify(r.cpu));return errors
+ },
+ async 'lights out: view and display'(b,s){
+  const {page,errors}=await open(b,s,{context:{viewport:{width:1280,height:720}}});await park(page);await page.evaluate(sim);
+  const r=await page.evaluate(()=>{
+   const out={};pick=8;qaGrid(8);qaStep(1);for(const c of cars)c.immune=0;sparks=[];me.item=16;me.hold=true;me.charges=1;
+   const grab=(x=0,y=0,w=canvas.width,h=canvas.height)=>g.getImageData(x,y,w,h).data,lum=(d,i)=>.3*d[i]+.59*d[i+1]+.11*d[i+2];
+   const share=(a,b,keep)=>{let p=0,q=0,n=0;for(let i=0;i<a.length;i+=4)if(!keep||keep(i)){p+=lum(a,i);q+=lum(b,i);n++}return [q/p,n]};
+   const apart=(a,b,keep)=>{let worst=0,n=0,sum=0;for(let i=0;i<a.length;i+=4)if(keep(i)){const d=abs(a[i]-b[i])+abs(a[i+1]-b[i+1])+abs(a[i+2]-b[i+2]);n++;sum+=d;if(d>12)worst++}return [n,worst,sum/n]};
+   const real=t,still=()=>{t=real};
+   // Which pixels the display covers completely: the same over black and white.
+   const pane=col=>{still();g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle=col;g.fillRect(0,0,canvas.width,canvas.height);g.restore();buttons=[];hud();return grab()};
+   renderRace();const frame=dim=>{still();me.dim=dim;me.dark=0;buttons=[];renderRace();return grab()},bare=dim=>{still();me.dim=dim;const old=hud;hud=()=>{};renderRace();hud=old;return grab()};
+   const black=pane('#000'),whitePane=pane('#fff'),solid=i=>abs(black[i]-whitePane[i])+abs(black[i+1]-whitePane[i+1])+abs(black[i+2]-whitePane[i+2])<3;
+   const A=bare(0),B=bare(1),W=canvas.width,H=canvas.height;out.size=[W,H];
+   out.view=share(A,B)[0];out.edge=share(A,B,i=>{const y=floor(i/4/W);return y<H*.3})[0];out.road=share(A,B,i=>{const y=floor(i/4/W),x=i/4%W;return y>H*.6&&y<H*.8&&x>W*.4&&x<W*.6})[0];
+   out.half=share(A,bare(.5))[0];
+   const C=frame(0),D=frame(1);out.hud=apart(C,D,solid);
+   // The two hits in a row look like one.
+   me.dim=0;lights.strike(me,cars[1]);lights.strike(me,cars[1]);sparks=[];for(let i=0;i<40;i++)lights.step(me,1/90);out.stack=me.dim;
+   // Paused in the dark: every panel and label is as bright as ever.
+   const stop=dim=>{still();me.dim=dim;me.dark=dim*2;state='pause';frozenState='';buttons=[];renderRace();const d=grab(),rects=buttons.map(b=>[b.x,b.y,b.w,b.h]);state='race';return [d,rects]};
+   const [E,rects]=stop(0),[F]=stop(1),k=canvas.height/360,side=(canvas.width/k-640)/2,w=canvas.width;out.rects=rects.length;
+   out.pause=apart(E,F,i=>{const x=i/4%w/k-side,y=floor(i/4/w)/k;return rects.some(r=>r[0]>126&&r[0]+r[2]<514&&x>r[0]+7&&x<r[0]+r[2]-7&&y>r[1]+5&&y<r[1]+r[3]-5)});
+   me.dark=me.dim=0;return out
+  });
+  ok(r.view<.19&&r.view>.08,'view '+r.view);ok(r.edge<.115,'surroundings at a tenth, '+r.edge);ok(r.road<.42,'headlight pool '+r.road);ok(r.half>.45&&r.half<.65,'fades evenly '+r.half);
+  ok(r.hud[0]>r.size[0]*r.size[1]*.02,'display found '+r.hud);ok(r.hud[1]<r.hud[0]*.002,'display stays bright '+r.hud);eq(r.stack,1,'no darker the second time');
+  ok(r.rects>2&&r.pause[1]<r.pause[0]*.01,'pause menu stays bright '+JSON.stringify([r.rects,r.pause]));return errors
+ },
+ async 'lights out: split screen'(b,s){
+  const {page,errors}=await open(b,s,{context:{viewport:{width:1280,height:720}}});await park(page);await page.evaluate(sim);
+  for(const n of [2,4]){
+   const r=await page.evaluate(n=>{
+    const ids=[3,4,5,6].slice(0,n);split.changed(...ids);split.open();for(const id of ids){split.event(id,1,0,0,0,0);split.event(id,0,0,0,0,0)}
+    gameMode='quick';choose(8);start();renderScale(2);for(let i=0;i<360;i++)update(1/90);sparks=[];
+    const W=canvas.width,H=canvas.height,cols=n>2?2:n===2&&W>0?1:1,real=t,shot=()=>{t=real;buttons=[];split.draw();return g.getImageData(0,0,W,H).data};
+    for(const c of cars)c.dark=c.dim=0;const a=shot();cars[1].dim=1;const b=shot();cars[1].dim=0;
+    // Compare on a coarse grid, then ask which quarter or half went dark.
+    const cell=(x,y)=>{let p=0,q=0;for(let j=0;j<H/12-1;j+=2)for(let i=0;i<W/16-1;i+=2){const k=(floor(y*H/12)+j)*W*4+(floor(x*W/16)+i)*4;p+=a[k]+a[k+1]+a[k+2];q+=b[k]+b[k+1]+b[k+2]}return q/(p+1)};
+    const grid=[];for(let y=0;y<12;y++){const row=[];for(let x=0;x<16;x++)row.push(round(cell(x,y)*100));grid.push(row)}
+    split.changed();return {grid}
+   },n);
+   const all=r.grid.flat(),same=all.filter(v=>v>97&&v<103).length,dark=all.filter(v=>v<45).length;
+   ok(same>=(n===2?90:140),n+' players: the others see everything '+same);ok(dark>=(n===2?55:26),n+' players: the hit view is dark '+dark);
+   // Every dark patch belongs to one view.
+   const spots=r.grid.flatMap((row,y)=>row.map((v,x)=>v<80?[x>7?1:0,y>5?1:0].join(''):'')).filter(Boolean);
+   ok(new Set(n===2?spots.map(v=>v[0]):spots).size===1||n===2&&new Set(spots.map(v=>v[1])).size===1,n+' players: only one view '+[...new Set(spots)]);
+   await page.reload();await page.waitForFunction('window.kartReady',null,{timeout:60000});await park(page);await page.evaluate(sim)
+  }
+  return errors
+ },
+ async 'lights out: over Wi-Fi'(b,s){
+  const {pages,host,guests:[guest],errors}=await room(b,s,2);
+  await guest.evaluate(()=>{pick=8});await press(guest,'ready');await host.waitForTimeout(200);await press(host,'start race');
+  await Promise.all(pages.map(p=>p.waitForFunction("state==='race'&&count===0",null,{timeout:25000})));
+  // The host's kart hits the guest: the guest's phone goes dark, nobody else's.
+  await host.evaluate(()=>{window.qaRing=0;const o=impactSound;impactSound=(...a)=>{window.qaRing++;return o(...a)};const c=cars.find(c=>c.player&&c!==me);c.immune=c.guard=0;lights.strike(c,me)});
+  await guest.waitForFunction('me.dim>.95',null,{timeout:3000});
+  eq(await host.evaluate(()=>me.dim||0),0,'only the racer who was hit');ok(await guest.evaluate(()=>me.v>=0&&!me.spin),'keeps driving');
+  await guest.waitForFunction('!me.dark&&!me.dim',null,{timeout:6000});
+  // A guest throws one of their own. The host runs it and both phones see it bounce.
+  await guest.evaluate(()=>{window.qaTinks=0;window.qaSeen=[];const o=lights.tink;setInterval(()=>{for(const q of shots)if(q.id===8)window.qaSeen.push([q.uid,q.x])},15)});
+  await host.evaluate(()=>{const c=cars.find(c=>c.player&&c!==me);c.item=8;c.charges=1;c.hold=true;c.rollT=c.delay=0;c.spin=0;for(const o of cars)if(o!==c)o.air=9;c.immune=0;use(c);const q=shots.find(q=>q.id===8);q.a=tangent(q.s)+.6;window.qaShot=q});
+  await guest.waitForFunction('window.qaSeen.length>8',null,{timeout:9000});await host.evaluate(()=>{for(const o of cars)o.air=0});
+  await host.evaluate(()=>{const q=window.qaShot;q.life=0;me.immune=me.guard=me.spin=0;lights.strike(me,cars.find(c=>c.player&&c!==me))});
+  await host.waitForFunction('me.dim>.95',null,{timeout:2000});eq(await guest.evaluate(()=>me.dim||0),0,'the thrower sees fine');
+  return errors
+ },
+ async 'bud attack: chase and pounce'(b,s){
+  const {page,errors}=await open(b,s,{context:small});await park(page);await page.evaluate(sim);
+  const r=await page.evaluate(()=>{
+   const out={},random=Math.random;let k=7;
+   const clear=c=>{k=7;Math.random=()=>(k=(k*16807)%2147483647)/2147483647;pick=0;qaGrid(c);ramps.length=0;pads.length=0;attractions.length=0;coins.length=0;shots=[];sparks=[];for(const c of cars)c.immune=c.guard=c.dark=c.spin=c.clawed=c.air=0;for(const c of cars)if(c!==me){c.s=-900;c.x=60;c.v=0}};
+   // The same throw at a weaving kart, once with Lu's footy and once with Bud.
+   const chase=(id,map,from,dt,setup)=>{
+    clear(map);me.s=from;me.x=-30;const v=cars[3],path=[];v.s=from+150;v.x=20;v.v=150;setup&&setup(v);
+    me.item=id;me.hold=true;me.charges=1;me.delay=me.rollT=0;use(me);let hitAt=null,last=null;
+    for(let i=0;i<4.6/dt&&shots.length;i++){
+     v.s+=v.v*dt;v.x=30*sin(i*dt*2.2);const q=shots[0],was=[q.dip,bud.frame({...q,id:0}),bud.height(q)];advanceShots(dt);path.push(round(q.s*100),round(q.x*100));last=[gap(v.s,q.s),was];
+     if(q.life<=0&&v.spin){hitAt=[round(v.spinTime*1000),round(v.v*10),round(v.immune*1000),v.struck];break}
+     shots=shots.filter(q=>q.life>0)
+    }
+    return {path:JSON.stringify(path),hitAt,last,v}
+   };
+   let same=0,hits=0,n=0;const poses=new Set(),gaps=[],bends=[];
+   for(let map=0;map<routes.length;map++)for(const from of [300,1100,1900]){
+    const a=chase(6,map,from,1/90),b=chase(0,map,from,1/90);n++;same+=a.path===b.path&&JSON.stringify(a.hitAt&&a.hitAt.slice(0,3))===JSON.stringify(b.hitAt&&b.hitAt.slice(0,3));
+    if(b.hitAt){hits++;poses.add(b.last[1][1]);gaps.push(b.last[0],b.last[1][2])}
+    bends.push(abs(wrapAngle(tangent(from+500)-tangent(from))))
+   }
+   out.tried=[n,same,hits];out.bends=max(...bends);out.poses=[...poses].sort();out.gap=[min(...gaps.filter((v,i)=>i%2===0)),max(...gaps.filter((v,i)=>i%2===0))];out.height=[min(...gaps.filter((v,i)=>i%2)),max(...gaps.filter((v,i)=>i%2))];
+   // Shields and jumps beat him exactly as they beat the ball.
+   const dodge=(id,f)=>{const r=chase(id,8,300,1/90,f);return [r.v.spin||0,r.v.clawed||0,shots.length]};
+   out.shield=[dodge(6,v=>v.immune=9),dodge(0,v=>v.immune=9)];out.jump=[dodge(6,v=>v.air=9),dodge(0,v=>v.air=9)];
+   // Nobody ahead: four seconds down the road, then gone.
+   clear(8);me.s=200;me.item=0;me.hold=true;me.charges=1;me.delay=me.rollT=0;use(me);let time=0;for(;shots.length&&time<9;time+=1/90){advanceShots(1/90);shots=shots.filter(q=>q.life>0)}out.alone=round(time*10)/10;
+   // His paws land one stride apart at any frame rate.
+   out.steps=[1/30,1/60,1/90].map(dt=>{clear(8);me.s=200;me.item=0;me.hold=true;me.charges=1;me.delay=me.rollT=0;use(me);sparks=[];const q=shots[0];for(let i=0;i<1.6/dt;i++)advanceShots(dt);const at=sparks.filter(f=>f.print).map(f=>f.s);return round((max(...at)-min(...at))/(at.length/4)*10)/10});out.stride=bud.stride;
+   // The warning: one beep, and a plate for the racer in his sights.
+   out.warn=[6,0].map(id=>{clear(8);const c=cars[3];me.s=600;me.x=0;me.v=120;c.s=480;c.x=0;c.item=id;c.hold=true;c.charges=1;c.delay=0;const play=playTake,plate=incoming;let beeps=0,plates=new Set();playTake=(i,...a)=>{if(i===139)beeps++;return play(i,...a)};incoming=(i,a)=>{plates.add(i);out.arrow=abs(a)>2.4};
+    use(c);const q=shots[0];for(let i=0;i<30;i++){advanceShots(1/90);buttons=[];bud.warn()}playTake=play;incoming=plate;return [q.prey===me,beeps,[...plates].join()]});
+   Math.random=random;
+   // Name, words and picture, and nothing left of the old special.
+   out.words=[special(0),powers[0][0],/Bud/.test(powers[0][1]),img.gear0===img.budFace,!JSON.stringify(powers).includes('OVERDRIVE')];
+   // Every heading and pose is painted, and none is cut off by its cell.
+   const c=surface(420,300).getContext('2d'),bad=[];out.cells=0;
+   for(let h=0;h<12;h++)for(let f=0;f<17;f++){c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,420,300);bud.cat(c,210,200,6,[0,9,19,30,43,58,75,92,112,134,157,180][h]*Math.PI/180*(f%2?1:-1),f);const d=c.getImageData(0,0,420,300).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i]>128)n++;out.cells++;if(n<2200)bad.push([h,f,n])}
+   out.bad=bad;return out
+  });
+  ok(r.tried[0]===r.tried[1]&&r.tried[2]>r.tried[0]*.9,'same chase and same hit as the footy '+r.tried);ok(r.bends>1.2,'round real bends '+r.bends);
+  ok(r.poses.every(f=>f===12||f===13),'he is mid-pounce when it counts '+r.poses);ok(r.gap[0]>-1&&r.gap[1]<12&&r.height[0]>2,'pounce reaches the kart '+r.gap+' at height '+r.height);
+  eq(r.shield[0],r.shield[1],'shield');eq(r.shield[1],[0,0,0],'shield holds');eq(r.jump[0],r.jump[1],'jump');eq(r.jump[1],[0,0,0],'jump clears him');ok(Math.abs(r.alone-4)<.1,'runs four seconds '+r.alone);
+  ok(r.steps.every(v=>Math.abs(v-r.stride)<r.stride*.12),'paws land a stride apart '+r.steps+' / '+r.stride);eq(r.warn,[[true,1,'6'],[true,1,'0']],'same warning for both');ok(r.arrow,'arrow points back');
+  eq(r.words,[0,'BUD ATTACK',true,true,true],'name and icon');eq([r.cells,r.bad],[204,[]],'every pose painted');return errors
+ },
+ async 'bud attack: over Wi-Fi'(b,s){
+  const {pages,host,guests,errors}=await room(b,s,3);
+  await guests[0].evaluate(()=>{pick=0});for(const g of guests)await press(g,'ready');await host.waitForTimeout(200);await press(host,'start race');
+  await Promise.all(pages.map(p=>p.waitForFunction("state==='race'&&count===0",null,{timeout:25000})));
+  for(const p of pages)await p.evaluate(()=>{window.qaSeen=[];window.qaHit=[];let was=new Set();setInterval(()=>{for(const q of shots)if(q.id===0&&q.prey)qaSeen.push(cars.indexOf(q.prey));cars.forEach((c,i)=>{if(c.clawed>0&&!was.has(i)){was.add(i);qaHit.push(i)}})},12)});
+  // The first guest sends Bud after the second. The rest are parked well clear.
+  const plan=await host.evaluate(()=>{const [a,v]=cars.filter(c=>c.player&&c!==me);window.qaHold=setInterval(()=>{for(const c of cars)if(c!==a&&c!==v){c.s=a.s-300;c.v=0;c.hold=false}v.immune=v.guard=v.air=0;if(!v.spin){v.s=a.s+260;v.x=10}},8);a.immune=9;a.item=0;a.charges=1;a.hold=true;a.rollT=a.delay=a.spin=0;use(a);return [cars.indexOf(a),cars.indexOf(v)]});
+  await Promise.all(pages.map(p=>p.waitForFunction('qaHit.length>0',null,{timeout:12000})));await host.evaluate(()=>clearInterval(window.qaHold));
+  for(const [i,p] of pages.entries()){
+   const r=await p.evaluate(()=>[[...new Set(qaSeen)],qaHit]);
+   eq(r,[[plan[1]],[plan[1]]],'device '+i+' sees the same target and the same hit')
+  }
+  ok(await guests[1].evaluate(()=>me.run.notice.includes('BUD ATTACK')),'the racer is told who hit them');return errors
+ },
+ async 'rocket boosters'(b,s){
+  const {page,errors}=await open(b,s,{context:small});await park(page);await page.evaluate(sim);
+  const r=await page.evaluate(()=>{
+   const out={};pick=11;qaGrid(8);qaStep(1);const ground=()=>{buttons=[];renderRace()};ground();
+   out.off=boosters.on(me);me.item=null;me.charges=1;me.hold=true;me.delay=me.rollT=0;me.immune=0;use(me);out.on=boosters.on(me);
+   let calls=0;const cue=raceCue;raceCue=(n,...a)=>{if(n==='burnout')calls++;return cue(n,...a)};
+   for(let i=0;i<90*4;i++){update(1/90);if(i%30===0)ground()}out.after=[boosters.on(me),calls];raceCue=cue;
+   // Painted at every heading, both sides, without a gap in the sheet.
+   out.sheet=[img.rocket.naturalWidth||img.rocket.width,img.rocket.naturalHeight||img.rocket.height];const c=surface(216,160).getContext('2d'),empty=[];
+   for(let i=0;i<48;i++){c.clearRect(0,0,216,160);c.drawImage(img.rocket,i%8*216,floor(i/8)*160,216,160,0,0,216,160);const d=c.getImageData(0,0,216,160).data;let n=0,edge=0;for(let k=3;k<d.length;k+=4)if(d[k]>128){n++;const x=(k-3)/4%216,y=floor((k-3)/4/216);if(!x||!y||x===215||y===159)edge++}if(n<1500||edge)empty.push([i,n,edge])}
+   out.empty=empty;return out
+  });
+  eq([r.off,r.on],[false,true],'they come with the special');eq(r.after,[false,1],'burn out once');eq(r.sheet,[1728,960],'sheet');eq(r.empty,[],'every heading is painted');return errors
+ },
  async 'eight-device battle'(b,s){
   const {pages,host,guests,errors}=await room(b,s,8,{game:'battle'});
   for(const p of pages)await p.evaluate(()=>{raceQuality.level=1});
