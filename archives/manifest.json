@@ -1,0 +1,173 @@
+[
+  {
+    "name": "LucasKart-v2.7-source.zip",
+    "bytes": 54344226,
+    "sha256": "2fc71ccabc9f602928815d1221797d9da1c5c1e7211af62a0653408626924d0f",
+    "extract_to": "source/v2.7",
+    "strip_prefix": "LucasKart-v2.7-source/",
+    "parts": [
+      {
+        "name": "LucasKart-v2.7-source.zip.part001",
+        "bytes": 20971520,
+        "sha256": "44875d813a3ef075202f1e241cbc607e395b8d72b0370c8061b3afe3528cbe25"
+      },
+      {
+        "name": "LucasKart-v2.7-source.zip.part002",
+        "bytes": 20971520,
+        "sha256": "d160b59af003b30d9e07c525b56fb8e6e6c87d532d32896b7c4e4f2acdb340d6"
+      },
+      {
+        "name": "LucasKart-v2.7-source.zip.part003",
+        "bytes": 12401186,
+        "sha256": "ea0191f1eb21d1ab1c842eaaf90dd1070058ba537c8a60abcb5b6b9fa77d9453"
+      }
+    ]
+  },
+  {
+    "name": "LucasKart64-source.zip",
+    "bytes": 51514157,
+    "sha256": "1b7aab0323dca42f69810cdf994c2c5452124aaca41dbe953cac51b872783a64",
+    "extract_to": "source/n64",
+    "strip_prefix": "lk64/",
+    "parts": [
+      {
+        "name": "LucasKart64-source.zip.part001",
+        "bytes": 20971520,
+        "sha256": "c36e1c5bd99e5f7bb6af58c79928cdfea9bcfa3873ec331960ce05c21a8add58"
+      },
+      {
+        "name": "LucasKart64-source.zip.part002",
+        "bytes": 20971520,
+        "sha256": "9ee5ddebf5e4a40251d07d5de2be76043840778dc14b93bfbac7ba336007e14f"
+      },
+      {
+        "name": "LucasKart64-source.zip.part003",
+        "bytes": 9571117,
+        "sha256": "d5795cbbe28b53d4cfde804cdb281aaab1885d598b1e60ed90f57e1e383680e4"
+      }
+    ]
+  },
+  {
+    "name": "LucasKart-Arcade.zip",
+    "bytes": 25455255,
+    "sha256": "f959c0ed6c0fd9abe09ad48da8cdba5d0df51367e60128f25d07f851a3d1dffb",
+    "extract_to": "source/arcade",
+    "strip_prefix": "",
+    "parts": [
+      {
+        "name": "LucasKart-Arcade.zip.part001",
+        "bytes": 20971520,
+        "sha256": "9b226b62103e39d82b6e7c1a4eb7f129fb6fd6c89d453dad02893d7725019a10"
+      },
+      {
+        "name": "LucasKart-Arcade.zip.part002",
+        "bytes": 4483735,
+        "sha256": "13129680e733497cf27fbe1e2f559eb6f173181e2bc123dddee4cb8c124b08dd"
+      }
+    ]
+  },
+  {
+    "name": "LucasKart-GBStudio.zip",
+    "bytes": 11104336,
+    "sha256": "be8951c7338eb09e1e48ce5f63508ba0ba1e03956dcd1835fe9659eb7f1b18ce",
+    "extract_to": "source/gbstudio",
+    "strip_prefix": "LucasKartColor/",
+    "parts": [
+      {
+        "name": "LucasKart-GBStudio.zip.part001",
+        "bytes": 11104336,
+        "sha256": "be8951c7338eb09e1e48ce5f63508ba0ba1e03956dcd1835fe9659eb7f1b18ce"
+      }
+    ]
+  },
+  {
+    "name": "LucasKart-3.1.apk",
+    "bytes": 25571976,
+    "sha256": "23dd5717b27ceb439565362ec2bb24c63126c45be3da8ff9a4c190235ae1a59d",
+    "extract_to": null,
+    "strip_prefix": "",
+    "parts": [
+      {
+        "name": "LucasKart-3.1.apk.part001",
+        "bytes": 20971520,
+        "sha256": "eb0b3b53cf2e5e650c82625afcd82da023d83ac1146c0c5b1bffb56311e16451"
+      },
+      {
+        "name": "LucasKart-3.1.apk.part002",
+        "bytes": 4600456,
+        "sha256": "e6a9d79a34475984248d5242bd21af258f72fe14e7a47949f4f7be0113842764"
+      }
+    ]
+  },
+  {
+    "name": "LucasKart-Arcade.apk",
+    "bytes": 25625224,
+    "sha256": "14356c291c1cd5c5a23d74a17071487a2547eb018b0790e96c5040ad7c50f0f0",
+    "extract_to": null,
+    "strip_prefix": "",
+    "parts": [
+      {
+        "name": "LucasKart-Arcade.apk.part001",
+        "bytes": 20971520,
+        "sha256": "4f2a272faad96604cccf47b76b472e6077b1b43e44754f8c60372c1031e338db"
+      },
+      {
+        "name": "LucasKart-Arcade.apk.part002",
+        "bytes": 4653704,
+        "sha256": "85563ded3070972eb2093747869c056895d83478ddd8518a2417c5275b01c5a4"
+      }
+    ]
+  },
+  {
+    "name": "LucasKart-Crossplay.apk",
+    "bytes": 25588360,
+    "sha256": "d480a429f7898827933e449587d1bd3ec00b2c621aceaf848fcda36109aee3a2",
+    "extract_to": null,
+    "strip_prefix": "",
+    "parts": [
+      {
+        "name": "LucasKart-Crossplay.apk.part001",
+        "bytes": 20971520,
+        "sha256": "19ee6cfbab0a63d97851426762df1d8c8838e05e463c9558d7a18394b526b232"
+      },
+      {
+        "name": "LucasKart-Crossplay.apk.part002",
+        "bytes": 4616840,
+        "sha256": "3051ac46c842cecfbc894e388596f1cbc1e962e5e58df60cac9432aed51792e8"
+      }
+    ]
+  },
+  {
+    "name": "LucasKart-TV.apk",
+    "bytes": 25551496,
+    "sha256": "e1c4ed9b19c954dfe202aab9e0ac12cbd101a8cc06afc39acb17d1d499304bae",
+    "extract_to": null,
+    "strip_prefix": "",
+    "parts": [
+      {
+        "name": "LucasKart-TV.apk.part001",
+        "bytes": 20971520,
+        "sha256": "cb0477160eb7bb73eed158123f0ff23cf288bda0b3cf9badc339a4d4ff358644"
+      },
+      {
+        "name": "LucasKart-TV.apk.part002",
+        "bytes": 4579976,
+        "sha256": "832e53d7059a372b82ff42a75b2c11225a10c0d45792f6f02da35077076f4546"
+      }
+    ]
+  },
+  {
+    "name": "LucasKart.gbc",
+    "bytes": 262144,
+    "sha256": "7b9bfecdf78a6902ee71e74c139c6edb4d187984c9361ba39d8e6bbd87a554a7",
+    "extract_to": null,
+    "strip_prefix": "",
+    "parts": [
+      {
+        "name": "LucasKart.gbc.part001",
+        "bytes": 262144,
+        "sha256": "7b9bfecdf78a6902ee71e74c139c6edb4d187984c9361ba39d8e6bbd87a554a7"
+      }
+    ]
+  }
+]

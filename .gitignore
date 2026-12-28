@@ -1,0 +1,8 @@
+# Restored reference archives and private signing material
+/.recovered-builds/
+**/.lucaskart-signing/
+**/*.jks
+**/*.p12
+**/*.keystore
+**/.env
+**/local.properties

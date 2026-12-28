@@ -16,6 +16,6 @@ GitHub Pages publishes the root of `main`. The web distribution is `index.html`,
 
 The Android APK and Overdrive are separate releases.
 
-## Editable source backup
+## Source and Claude Code handoff
 
-[Original v2.7 source code](source/v2.7/) includes the JavaScript project, build tools and Android TV project. Private artwork and recordings are kept separately in the complete private archive. To rebuild v2.7, restore those assets and follow its original build instructions. The current v2.9 browser files remain at the root.
+See [CLAUDE.md](CLAUDE.md) for edition details, build instructions, test status and signing continuity. Run `python3 tools/restore_archives.py` after cloning to restore the exact original source archives, missing artwork/audio and reference builds from [archives](archives/). The root web game remains v2.9. The original v2.7 source and native N64 source are in `source/v2.7` and `source/n64`; 2.10 Arcade and GB Studio are hydrated from recovered source archives. Signing credentials remain excluded.
