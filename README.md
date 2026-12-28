@@ -1,4 +1,4 @@
-# LucasKart 2.12 — Road to the AFL
+# LucasKart 2.13 — Road to the AFL
 
 [Play LucasKart](https://mattymattmattmatt.github.io/LucasKart/)
 
@@ -7,8 +7,8 @@ Browser edition with mobile controls and multiplayer crossplay. Up to eight race
 ## Play
 
 - Open the game in your browser (Safari on iPhone, or Chrome on Android).
-- Choose Wi-Fi Race to host or join a room. Browser-hosted rooms require internet access for their connection service.
-- On the Android APK, hosting a local Wi-Fi race and sharing its invite QR is a separate option.
+- Choose Wi-Fi Play to host or join a room for up to eight phones. The host picks Race or Battle. Browser-hosted rooms require internet access for their connection service.
+- On the Android APK, hosting a local Wi-Fi room and sharing its invite QR is a separate option.
 
 ## Deployment
 

@@ -11,6 +11,45 @@ const park=page=>page.evaluate(()=>new Promise(r=>{const raf=requestAnimationFra
 const sim=`window.qaGrid=(c=7)=>{story=false;choose(c);start();auto=false;for(let i=1;i<cars.length;i++){cars[i].x=60;cars[i].top=1}count=0;clock=6;keys={ArrowUp:1}};
  window.qaStep=s=>{for(let i=0;i<Math.round(s*90);i++)update(1/90)}`;
 
+// Devices in one Wi-Fi room. The Android bridge is stood in for by a
+// BroadcastChannel with the same calls and the same message size limits.
+const bridge=()=>{
+ const ch=new BroadcastChannel('kart'),self=Math.random();let q=[],host=false,open=false,seats=[],mine=0;
+ const put=(id,m)=>q.push(id+':'+m+'\n');
+ ch.onmessage=({data:{to,from,m}})=>{
+  if(!open)return;
+  if(host&&to==='host'){let i=seats.indexOf(from);if(m==='!knock'){if(i<0)i=seats.push(from)-1;put(i+1,'!in');ch.postMessage({to:from,m:'!joined '+(i+1)});return}
+   if(i>=0){if(m.length>384)window.qaLong=m.length;put(i+1,m)}}
+  else if(!host&&(to===self||to==='all')){if(!mine&&!m.startsWith('!joined'))return;if(m.startsWith('!joined'))mine=1;if(m.length>28000)window.qaLong=m.length;put(0,m)}
+ };
+ window.KartLan={invite:'',open(d){open=true;host=!d;if(host)put(0,'!room 192.168.1.20 4321');else ch.postMessage({to:'host',from:self,m:'!knock'});return true},
+  close(){if(open&&!host)ch.postMessage({to:'host',from:self,m:'!out'});open=false;q=[];mine=0},lock(){},kick(){window.qaKicked=(window.qaKicked||0)+1},
+  send(id,m){const go=()=>ch.postMessage(host?{to:id<0?'all':seats[id-1],m}:{to:'host',from:self,m});window.qaDelay?setTimeout(go,window.qaDelay):go()},drain(){const v=q.join('');q=[];return v}}
+};
+const press=(p,re,n=0)=>p.evaluate(async({re,n})=>{
+ for(let k=0;k<80;k++){
+  const old=enamelButton;const seen=[];enamelButton=(x,y,w,h,l,c)=>{seen.push([l,buttons[buttons.length-1]]);return old(x,y,w,h,l,c)};
+  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));enamelButton=old;
+  const hit=seen.filter(([l])=>new RegExp(re,'i').test(l))[n];if(hit){hit[1].fn();return true}
+  await new Promise(r=>setTimeout(r,50))
+ }
+ throw Error('no button '+re+' on '+state)
+},{re,n});
+async function room(b,s,n,{context=small,game}={}){
+ const ctx=await b.newContext(context),errors=[],pages=await Promise.all([...Array(n)].map(async(_,i)=>{
+  const p=await ctx.newPage();p.on('pageerror',e=>errors.push('device '+i+': '+e.message));await p.addInitScript(bridge);
+  await p.goto(`http://127.0.0.1:${s.address().port}/index.html?road=${i&&n<3?'gpu':'classic'}`);await p.waitForFunction('window.kartReady',null,{timeout:90000});await p.evaluate(pilot);
+  return p
+ }));
+ const [host,...guests]=pages;
+ await host.evaluate(g=>wifi.open(g),game);await press(host,'host');await host.waitForTimeout(200);
+ for(const g of guests){
+  await g.evaluate(()=>wifi.open());await press(g,'join');await g.waitForTimeout(60);
+  await g.evaluate(()=>{for(const d of '0204321')wifi.key('Digit'+d);wifi.key('Enter')})
+ }
+ return {ctx,pages,host,guests,errors}
+}
+
 const checks={
  async 'driving rules'(b,s){
   const {page,errors}=await open(b,s,{context:small});await park(page);await page.evaluate(sim);
@@ -365,31 +404,7 @@ const checks={
   return errors.filter(e=>!/CONTEXT_LOST|context lost/i.test(e))
  },
  async 'two-device race'(b,s){
-  // Stand-in for the Android bridge: same calls, joined by a BroadcastChannel.
-  const init=()=>{
-   const ch=new BroadcastChannel('kart');let q=[],host=false,open=false;
-   const put=(id,m)=>q.push(id+':'+m+'\n');
-   ch.onmessage=({data:[to,m]})=>{if(!open)return;if(to==='host'&&host)put(1,m);if(to==='guest'&&!host)put(0,m)};
-   window.KartLan={invite:'',open(d){open=true;host=!d;if(host)put(0,'!room 192.168.1.20 4321');else{ch.postMessage(['host','!in']);put(0,'!joined 1')}return true},
-    close(){open=false;q=[]},lock(){},kick(){window.qaKicked=(window.qaKicked||0)+1},send(id,m){ch.postMessage([host?'guest':'host',m])},drain(){const v=q.join('');q=[];return v}}
-  };
-  const ctx=await b.newContext(small),errors=[],pages=[];
-  for(let i=0;i<2;i++){const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));await p.addInitScript(init);await p.goto(`http://127.0.0.1:${s.address().port}/index.html?road=${i?'gpu':'classic'}`);await p.waitForFunction('window.kartReady',null,{timeout:60000});await p.evaluate(pilot);pages.push(p)}
-  const [host,guest]=pages;
-  const press=(p,re,n=0)=>p.evaluate(async({re,n})=>{
-   for(let k=0;k<60;k++){
-    const old=enamelButton;const seen=[];enamelButton=(x,y,w,h,l,c)=>{seen.push([l,buttons[buttons.length-1]]);return old(x,y,w,h,l,c)};
-    await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));enamelButton=old;
-    const hit=seen.filter(([l])=>new RegExp(re,'i').test(l))[n];if(hit){hit[1].fn();return true}
-    await new Promise(r=>setTimeout(r,50))
-   }
-   throw Error('no button '+re+' on '+state)
-  },{re,n});
-  await host.evaluate(()=>wifi.open());await guest.evaluate(()=>wifi.open());
-  await press(host,'host|create|open');await host.waitForTimeout(200);
-  await guest.evaluate(()=>{for(const d of '0204321')wifi.key('Digit'+d)});
-  await press(guest,'join');await guest.waitForTimeout(100);
-  await guest.evaluate(()=>{for(const d of '0204321')wifi.key('Digit'+d);wifi.key('Enter')});
+  const {pages,errors}=await room(b,s,2),[host,guest]=pages;
   for(const p of pages)await p.evaluate(()=>{raceQuality.level=1});
   await press(guest,'ready');await host.waitForTimeout(150);await press(host,'start|race|go');
   await Promise.all(pages.map(p=>p.waitForFunction("state==='race'&&count===0",null,{timeout:20000})));
@@ -404,6 +419,63 @@ const checks={
   await host.evaluate(()=>{const c=cars.find(c=>c.player&&c!==me);window.qaTop=0;const old=update;update=dt=>{c.x=0;c.air=c.spin=0;c.v=max(c.v,130);old(dt);qaTop=max(qaTop,driftTier(c.drift))}});
   await guest.evaluate(()=>{clearInterval(window.qaDrive);keys={};let from=0;steerInput=()=>from&&floor((performance.now()-from)/330)%2?.25:.85;setTimeout(()=>{from=performance.now();driftTap=0;tapHalf(100)},500)});
   await host.waitForFunction('qaTop===3',null,{timeout:9000}).catch(async()=>{throw Error('host counted turbo level '+await host.evaluate('qaTop'))});
+  return errors
+ },
+ async 'two-device battle'(b,s){
+  const {pages,host,guests:[guest],errors}=await room(b,s,2,{game:'battle'});
+  // Forty milliseconds each way, like a busy home network.
+  for(const p of pages)await p.evaluate(()=>{raceQuality.level=1;window.qaDelay=40});
+  await press(guest,'ready');await host.waitForTimeout(200);
+  ok(await host.evaluate(()=>wifi.rule[12]===1),'the room opens on Battle');await press(host,'start battle');
+  await Promise.all(pages.map(p=>p.waitForFunction("state==='battle'&&battle.phase==='play'",null,{timeout:25000})));
+  eq(await guest.evaluate(()=>[me.player,me===battle.karts[1],battle.karts.length]),[2,true,4],'the joining phone drives its own kart');
+  // Everyone else stands still, so what happens next is the joining phone's doing.
+  await host.evaluate(()=>{window.qaIdle=setInterval(()=>{battle.karts.forEach((c,i)=>{if(!c.player){c.v=c.kx=c.ky=0;c.spin=.2;c.item=null;c.px=i*90;c.py=230}})},16)});
+  const from=await guest.evaluate(()=>[me.px,me.py]);
+  await guest.evaluate(()=>{auto=true;let n=0;window.qaDrive=setInterval(()=>{n++;keys={ArrowUp:1};steerInput=()=>sin(n/40)*.8},16)});
+  await host.waitForTimeout(5000);
+  const both=()=>Promise.all(pages.map(p=>p.evaluate(()=>({live:wifi.live,kicked:window.qaKicked||0,long:window.qaLong||0,time:battle.time,at:battle.karts.map(c=>[round(c.px),round(c.py)]),left:battle.karts.map(c=>c.balloons),state}))));
+  const [h,g]=await both(),gap=Math.max(...h.at.map((v,i)=>Math.hypot(v[0]-g.at[i][0],v[1]-g.at[i][1])));
+  ok(h.live&&g.live&&!h.kicked&&!h.long&&!g.long,'still connected '+JSON.stringify([h,g]));ok(gap<60&&Math.abs(h.time-g.time)<.6,'karts agree, worst '+gap);
+  ok(Math.hypot(h.at[1][0]-from[0],h.at[1][1]-from[1])>40,'the host moved the guest kart');
+  // Hand the guest a basketball and stand the host's kart in front of it.
+  await guest.evaluate(()=>{clearInterval(qaDrive);keys={};steerInput=()=>0});
+  await host.evaluate(()=>{const a=battle.karts[1],b=battle.karts[0];a.can=a.hide=b.can=b.hide=0;window.qaPin=setInterval(()=>{a.v=b.v=0;a.px=440;b.px=560;a.py=b.py=820;a.heading=a.velocity=0;a.kx=a.ky=b.kx=b.ky=0;b.immune=0},8);a.item=30;a.charges=1;a.hold=true;a.delay=0});
+  await guest.waitForFunction('me.item===30&&abs(me.px-440)<12',null,{timeout:6000});
+  await guest.evaluate(()=>battle.fire(me));
+  await host.waitForFunction('battle.karts[0].balloons===2',null,{timeout:6000}).catch(async()=>{throw Error('the ball missed: '+JSON.stringify(await both()))});
+  await guest.waitForFunction('battle.karts[0].balloons===2&&me.pops===1&&me.item===null',null,{timeout:4000});
+  await host.evaluate(()=>clearInterval(qaPin));
+  // Sudden death, then the guest wins and both phones see the same table.
+  await host.evaluate(()=>{battle.time=149.9});await guest.waitForFunction('battle.sudden',null,{timeout:6000});
+  await host.evaluate(()=>{for(const i of [2,3,0]){const c=battle.karts[i];c.balloons=1;c.immune=c.can=c.hide=0;battle.pop(c,battle.karts[1])}});
+  await Promise.all(pages.map(p=>p.waitForFunction("battle.phase==='over'&&battle.winner===battle.karts[1]",null,{timeout:6000})));
+  await Promise.all(pages.map(p=>p.waitForFunction("state==='lan'&&wifi.results",null,{timeout:15000})));
+  await press(host,'next round');await guest.waitForFunction("state==='lan'&&!wifi.results",null,{timeout:6000});
+  // The same room races next.
+  await host.waitForTimeout(100);
+  await host.evaluate(async()=>{await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));buttons.find(b=>b.y===64&&b.x===362).fn()});
+  await guest.waitForFunction('wifi.rule[12]===0',null,{timeout:4000});await press(guest,'ready');await host.waitForTimeout(200);await press(host,'start race');
+  await Promise.all(pages.map(p=>p.waitForFunction("state==='race'&&count===0",null,{timeout:25000})));
+  return errors
+ },
+ async 'eight-device battle'(b,s){
+  const {pages,host,guests,errors}=await room(b,s,8,{game:'battle'});
+  for(const p of pages)await p.evaluate(()=>{raceQuality.level=1});
+  for(const g of guests)await press(g,'ready');await host.waitForTimeout(300);await press(host,'start battle');
+  await Promise.all(pages.map(p=>p.waitForFunction("state==='battle'&&battle.phase==='play'",null,{timeout:40000})));
+  eq(await Promise.all(pages.map(p=>p.evaluate(()=>me.player))),[1,2,3,4,5,6,7,8],'one kart each');
+  await Promise.all(pages.map(p=>p.evaluate(()=>{auto=true;let n=Math.random()*200;setInterval(()=>{if(!battle.playing)return;n++;keys={ArrowUp:1};steerInput=()=>sin(n/30);if(me.item!==null&&me.rollT<=0&&Math.random()<.03)battle.fire(me)},30)})));
+  await host.waitForTimeout(9000);
+  const seen=await Promise.all(pages.map(p=>p.evaluate(()=>({live:wifi.live,kicked:window.qaKicked||0,long:window.qaLong||0,time:battle.time,at:battle.karts.map(c=>[c.px,c.py]),left:battle.karts.map(c=>c.balloons).join('')}))));
+  ok(seen.every(v=>v.live&&!v.kicked&&!v.long),'all connected '+JSON.stringify(seen.map(v=>[v.live,v.kicked,v.long])));
+  const far=seen.slice(1).map(v=>Math.max(...v.at.map((q,i)=>Math.hypot(q[0]-seen[0].at[i][0],q[1]-seen[0].at[i][1]))));
+  ok(Math.max(...far)<140,'karts agree, worst '+far.map(Math.round));
+  // One phone drops out: its balloons go, the battle carries on.
+  await guests[2].evaluate(()=>wifi.exit());await host.waitForFunction('battle.karts[3].balloons===0',null,{timeout:6000});
+  ok(await guests[0].evaluate(()=>wifi.live&&state==='battle'),'the others play on');
+  await host.evaluate(()=>{for(const i of [0,1,2,4,5,6]){const c=battle.karts[i];if(c.balloons>0){c.balloons=1;c.immune=c.can=c.hide=0;battle.pop(c,battle.karts[7])}}});
+  await Promise.all(pages.filter(p=>p!==guests[2]).map(p=>p.waitForFunction("state==='lan'&&wifi.results",null,{timeout:20000})));
   return errors
  }
 };

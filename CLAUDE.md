@@ -36,4 +36,4 @@ Recovered APK certificate SHA-256 (read from embedded signing certificates):
 
 ## Preserve user decisions
 
-Original-game-first: don't substitute Overdrive. The root web version is 2.12; the owner approved 2.11 to replace 2.9, then 2.12 (rocking drift, polish pass); 2.10 was delivered separately for testing. Keep fullscreen beside Settings. 2.9/2.10 mobile physical multiplayer and 2.10 Android controller testing need real-hardware verification. Use recovered assets instead of spending more ElevenLabs credits unless explicitly requested.
+Original-game-first: don't substitute Overdrive. The root web version is 2.12; the owner approved 2.11 to replace 2.9, then 2.12 (rocking drift, polish pass); 2.13 adds Battle over Wi-Fi and needs the owner’s approval before it goes on `main`; 2.10 was delivered separately for testing. Keep fullscreen beside Settings. 2.9/2.10 mobile physical multiplayer and 2.10 Android controller testing need real-hardware verification. Use recovered assets instead of spending more ElevenLabs credits unless explicitly requested.
