@@ -2444,8 +2444,8 @@ var qrcode = function() {
 }));
 </script>
 <script src="peerjs.min.js"></script>
-<script src="sound.js?v=2.11"></script>
-<script src="art.js?v=2.11"></script>
+<script src="sound.js?v=2.14"></script>
+<script src="art.js?v=2.14"></script>
 <script>
 const names=["Matty", "Harry", "Dad", "Grandpa", "Grandma", "Mum", "Lu", "Didz", "Nina", "Tahlia", "Danny", "Archie", "Charlie", "Anna", "Mikayla", "Leila"];
 'use strict';
@@ -2462,7 +2462,7 @@ const powers=[
  ['BABY BOOM','Toss two bouncing baby dolls ahead.','BB'],
  ['GOLDEN FOOTY','Kick a spinning drop punt at the next kart.','LU'],
  ['NUGGET STORM','Spray crispy nuggets across the bend.','6'],
- ['SUN SHIELD','Block attacks and get a speed burst.','SUN'],
+ ['LIGHTS OUT','Bounce a hot bulb down the track. One hit blacks out a rival’s view.','DARK'],
  ['GIFT WRAP','Wrap the next rival in ribbon.','BOX'],
  ['BIG BOUNCE','Bounce a basketball through the field.','B'],
  ['ROCKET RIDE','Blast straight through the pack.','GO'],
@@ -2695,7 +2695,7 @@ function start(){
  resetCoins();
  sound();resetRaceAudio();state='race';count=3.4;clock=0;finish=[];lapTimes=[];shots=[];rings=[];boxes=[];fingers={};keys={};auto=!split.active&&touch&&!padMode;resetTilt();driftTap=0;
  let pool=names.slice(0,story?16:rosterSize()).map((_,i)=>i).filter(i=>i!==pick&&!split.has(i));
- cars=Array.from({length:trialRace()?1:8},(_,i)=>({id:split.active&&i&&i<split.seats?split.picks[i]:i?pool.splice(floor(rand(pool.length)),1)[0]:pick,s:-16-floor((7-i)/2)*28,x:i%2?20:-20,v:0,yaw:0,top:168+rand(16)+paceChange(),air:0,lane:rand(74)-37,throwTime:0,sun:0,turbo:0,hold:false,item:null,charges:0,magnet:0,guard:0,boost:0,spin:0,immune:0,skill:0,drift:0,wrapped:0,delay:0,pad:0,lap:0,done:false,rev:0,draft:0,draftWait:0,trick:0,trickLen:0,trickDir:1,tricked:false,rollT:0,shake:0,pull:0}));finT=0;finSkip=false;revTap=0;lookTap=0;raceQuality.reset();
+ cars=Array.from({length:trialRace()?1:8},(_,i)=>({id:split.active&&i&&i<split.seats?split.picks[i]:i?pool.splice(floor(rand(pool.length)),1)[0]:pick,s:-16-floor((7-i)/2)*28,x:i%2?20:-20,v:0,yaw:0,top:168+rand(16)+paceChange(),air:0,lane:rand(74)-37,throwTime:0,sun:0,dark:0,dim:0,turbo:0,hold:false,item:null,charges:0,magnet:0,guard:0,boost:0,spin:0,immune:0,skill:0,drift:0,wrapped:0,delay:0,pad:0,lap:0,done:false,rev:0,draft:0,draftWait:0,trick:0,trickLen:0,trickDir:1,tricked:false,rollT:0,shake:0,pull:0}));finT=0;finSkip=false;revTap=0;lookTap=0;raceQuality.reset();
  me=cars[0];setupDriver(me,1);if(split.active)for(let i=1;i<split.seats;i++)setupDriver(cars[i],i+1);setupStory();
  if(!story)for(let c of cars.slice(split.active?split.seats:1))c.lineSkill=[...pads,...ramps].filter(()=>rand(1)<[.16,.3,.48][prefs.pace]);
  if(cupRace())cup.grid();
@@ -2704,7 +2704,7 @@ function start(){
 function hit(c,owner,d=.56,id=owner.id){
  if(c.done||c.air>0)return;
  if(c.immune>0){
- if(c.player&&(c.guard||c.sun)&&!c.deflect){
+ if(c.player&&c.guard&&!c.deflect){
  c.deflect=.6;if(!wifi.remote(c))raceCue('block');say('BLOCKED!',c)
  }
  return
@@ -2730,6 +2730,7 @@ function use(c){
  c.throwTime=.36;c.delay=1.1;burst(c,hues[id],8);
  if(c.player){if(c===me||!wifi.live)weaponSound(id);say(powers[id][0],c)}
  else if((id===6||id===24)&&nearDriver(c.s,140))bootImpact(.7,null,false,.32);
+ else if((id===8||id===11)&&nearDriver(c.s,190))playTake(id===8?133:130,id===8?.42:.3);
  function fire(speed,side=0,life=3){shots.push({uid:++shotSerial,id,owner:c,s:c.s+(speed<0?-14:10),x:c.x,v:speed,dx:side,launch:side,phase:side/170,trail:[],nextTrail:0,life,age:0,seen:[c]})}
  switch(id){
  case 24:fire(347,0,3.1);break;
@@ -2751,7 +2752,7 @@ function use(c){
  case 5:fire(245,-29);fire(245,29);break;
  case 6:case 9:case 14:fire(285,0,4);break;
  case 7:for(let k=-3;k<=3;k++)fire(270+rand(40),k*26+rand(9),1.85);break;
- case 8:c.sun=c.immune=6;c.boost=max(c.boost,1.4);break;
+ case 8:shots.push(lights.throw(c));break;
  case 10:fire(300,40,3.7);break;
  case 11:case 13:c.skill=id===11?2.7:1.8;c.boost=max(c.boost,c.skill);c.immune=max(c.immune,c.skill);break;
  case 12:for(let k=-1;k<=1;k++)fire(235,k*50,3.4);break;
@@ -2770,6 +2771,7 @@ function update(dt){
  if(c.done){rollOn(c,dt);continue}
  const previousS=c.s;
  c.deflect=max(0,(c.deflect||0)-dt);
+ lights.step(c,dt);
  for(let k of ['throwTime','sun','turbo','guard','magnet','boost','immune','spin','skill','wrapped','delay','pad','trick','draftWait'])c[k]=max(0,c[k]-dt);
  const human=!!c.player,assist=c.skill>0&&[0,11].includes(c.id);
  const steer=wifi.remote(c)?c.input[0]:human?(split.active?padSteer(c):steerInput())*(cheats.on(8)?-1:1):0;
@@ -2993,7 +2995,7 @@ function kart(c,x,y,k){
  tyreShadow(yaw,c.skill&&id===13?1:jump(c));
  if(c.skill&&id===13){g.translate(0,-abs(sin(c.skill*4))*11-6);g.rotate(c.skill*7);g.translate(0,6)}
  if(c.spin)g.rotate(sin(c.spin*19)*.28);
- powerAura(c);if(c.immune>0&&!c.spin&&!c.guard&&!c.sun)shimmer(c);
+ powerAura(c);if(c.immune>0&&!c.spin&&!c.guard&&!boosters.on(c))shimmer(c);
  if(count>0)c.gridYaw=yaw;
  g.rotate(lean*.019);
  const lift=jump(c),compression=c.settle?sin((.29-c.settle)*26)*c.settle*.27:0;
@@ -3003,12 +3005,14 @@ function kart(c,x,y,k){
  if(flip)trickRibbon(c,flip);
  const flipped=cheats.on(8);
  if(flipped){g.save();g.scale(-1,1)}
+ boosters.draw(c,flipped?-yaw:yaw,true);
  litKart(id,flipped?-yaw:yaw,animation(c),abs(c.x)<61&&!jump(c)&&course!==14&&k>1,k,!!flip||!!c.spin);if(flipped)g.restore();kartLight(c,yaw);
+ if(boosters.on(c)){g.save();if(flipped)g.scale(-1,1);boosters.draw(c,flipped?-yaw:yaw,false);g.restore()}
  if(weather.wet&&k>1.25&&!lift&&abs(c.x)<61&&!(c.skill&&id===13))tyreSpray(c,yaw);
  g.save();g.scale(.25,.25);
  for(let side of [-1,1]){
  const angle=round(yaw*48/tau)*tau/48;
- if(c.boost&&cos(angle)>.32&&!c.spin){
+ if(c.boost&&cos(angle)>.32&&!c.spin&&!boosters.on(c)){
  let u=side*8*cos(angle)-22*sin(angle),v=-14+.36*(side*8*sin(angle)+22*cos(angle));
  let length=13+3*sin(t*43+side)+2*cos(t*67);
  g.save();g.translate(u,v);g.rotate(.6*sin(angle));
@@ -3220,7 +3224,7 @@ function poseWorld(){
   return
  }
  const dt=clamp(t-viewAt,0,.05),live=prefs.action?1:0;viewAt=t;
- const want=live*(me.done||lookingBack(me)?0:me.boost?1:(me.draft||0)*.35);
+ const want=live*(me.done||lookingBack(me)?0:boosters.on(me)?1.55:me.boost?1:(me.draft||0)*.35);
  me.fov=follow(me.fov||0,want,me.boost?10:4.4,dt*(split.active?.5:1));
  const shake=live*(me.shake||0),before=F;
  F=before/(1+.115*me.fov);
@@ -3297,7 +3301,7 @@ function worldView(){
  if(story&&me.lap<3&&!(earned&gates[me.lap].bit)){
  let o=gates[me.lap];push(pos(o.s,o.x),o,12)
  }
- for(let f of sparks)push(pos(f.s,f.x),f,3);
+ for(let f of sparks)push(f.sign?pos(f.c.s,f.c.x):pos(f.s,f.x),f,f.sign?60:3);
  for(let q of shots){
  push(pos(q.s,q.x),q,10);
  if(abs(q.v)>40&&q.id!==1)q.trail.forEach((point,i)=>push(pos(point.s,point.x),{kind:'tail',id:q.id,j:i+1,h:point.h},4))
@@ -3414,9 +3418,9 @@ function itemWindow(cx=320,cy=30,r=24){
 }
 function speedLines(cx=320,cy=138,wide=1){
  const sides=(canvas.width/pixel-W)/2;
- const force=clamp(me.boost?.55+me.boost*.5:me.draft*.5,0,1);
+ const force=clamp(me.boost?.55+me.boost*.5:me.draft*.5,0,1)*(1-.85*(me.dim||0));
  if(!force||me.done)return;
- g.save();g.translate(cx,cy);g.fillStyle='#ffffff';
+ g.save();g.translate(cx,cy);g.fillStyle=boosters.on(me)?'#ffe0a8':'#ffffff';
  const beat=floor(clock*26);
  for(let i=0;i<30;i++){
   const a=i*tau/30+sin(i*51+beat*3.1)*.09,k=.62+.38*sin(i*17.3+beat*1.7);
@@ -3514,7 +3518,7 @@ function touchPads(){
  icon(me.item,0,-2,36);lettering('TAP',0,35,11,white);g.restore()
 }
 function effectTimers(x=8,y=57){
- for(const [key,name,col,full] of [['magnet','VACUUM','#ff91fd',9],['sun','SUN SHIELD','#ffcf4a',6],['guard','BUBBLE GUARD','#7fdcff',5]]){
+ for(const [key,name,col,full] of [['magnet','VACUUM','#ff91fd',9],['dark','LIGHTS OUT','#ffcf4a',lights.span],['guard','BUBBLE GUARD','#7fdcff',5]]){
   const left=me[key];if(!left)continue;
   slab(x,y,148,17,col,5);lettering(name,x+8,y+8.6,11,col,76,'left');
   g.fillStyle='#050b20aa';g.fillRect(x+88,y+6,52,5);g.fillStyle=col;g.fillRect(x+88,y+6,52*min(1,left/full),5);
@@ -3688,9 +3692,9 @@ function renderRace(){
   else{renderScale(menuScale());split.overlay()}
   return
  }
- if(state==='race'){frozenState='';world();hud();if(wifi.live)wifi.hud();return}
+ if(state==='race'){frozenState='';world();lights.shade();hud();if(wifi.live)wifi.hud();return}
  if(frozenState!==state){
- frozenSide=raceSides();renderScale(raceQuality.scale(),frozenSide);world();
+ frozenSide=raceSides();renderScale(raceQuality.scale(),frozenSide);world();lights.shade();
  frozenWorld.width=canvas.width;frozenWorld.height=canvas.height;
  frozenWorld.getContext('2d').drawImage(canvas,0,0);frozenState=state;renderScale(menuScale(),menuSides())
  }
@@ -4245,7 +4249,7 @@ powers.push(
  ['VACUUM','Draw coins in from across the track.']
 );
 let sparks=[];
-const hues=[aqua,'#76ff79',red,aqua,'#ff879e','#ffc3d9',gold,'#ffb134',gold,red,'#ff9445',aqua,white,'#ff90bc','#efadff','#e582ff',aqua,'#ff804c','#66cfff','#9d80ff',gold,'#fa8afe'];
+const hues=[aqua,'#76ff79',red,aqua,'#ff879e','#ffc3d9',gold,'#ffb134','#ffd24f',red,'#ff9445','#ff8b35',white,'#ff90bc','#efadff','#e582ff',aqua,'#ff804c','#66cfff','#9d80ff',gold,'#fa8afe'];
 function roll(c){
  let trailing=cars.filter(b=>b.s>c.s).length>3;
  let bag=trailing?[16,16,17,18,20,21]:[16,17,18,19,19,20,21];
@@ -4269,11 +4273,15 @@ function coinGlints(c){
  }
 }
 function fxStep(dt){
+ for(const c of cars)boosters.step(c,dt);
  sparks=sparks.filter(f=>{
- f.s+=f.ds*dt;f.x+=f.dx*dt;f.age+=dt;return f.age<.57
+ f.s+=f.ds*dt;f.x+=f.dx*dt;f.age+=dt;return f.age<(f.life||.57)
  })
 }
 function spark(f,x,y,k){
+ if(f.puff)return smoke(f,x,y,k);
+ if(f.sign)return lights.sign(f,x,y,k);
+ if(f.shard)return lights.shard(f,x,y,k);
  if(k>8.4)return;
  let r=(1-f.age/.57)*min(k,5.6)*2;
  y-=k*(5+f.up*f.age-57*f.age*f.age);
@@ -4748,7 +4756,7 @@ async function loadEffects(){
   try{
    const buffer=await decodeTake(i);
    takes.set(i,buffer);
-   if([17,18,19,23,89,103,104,146].includes(i)){
+   if([17,18,19,23,89,103,104,131,146].includes(i)){
     const sound=audioSource(buffer,fxBus,true);
     sound.node.start();loops.set(i,sound)
    }
@@ -4957,8 +4965,8 @@ function weaponSound(id){
  function air(hz,d=.18,gain=.15,delay=0){hiss(fxBus,now+delay,hz,d,gain)}
  // Play the signature recording first. The shorter cues below double as
  // fallbacks for items used while the effects bank is still loading.
- const signatures={0:120,8:121,11:122,13:123,14:124,21:126,22:127,1:52,2:78,3:76,4:53,5:77,7:54,9:55,10:56,12:75,15:79,17:58,18:49,19:125,20:57,23:74};
- const gain=({0:.28,8:.21,11:.35,21:.28,22:.53})[id]??.55;
+ const signatures={0:120,8:133,11:130,13:123,14:124,21:126,22:127,1:52,2:78,3:76,4:53,5:77,7:54,9:55,10:56,12:75,15:79,17:58,18:49,19:125,20:57,23:74};
+ const gain=({0:.28,8:.8,11:.62,21:.28,22:.53})[id]??.55;
  if(signatures[id]&&playTake(signatures[id],gain,.94+rand(.12)))return;
  const accents={16:45};
  if(accents[id])playTake(accents[id],.44,.93+rand(.14));
@@ -4972,7 +4980,7 @@ function weaponSound(id){
  case 5:bend(510,970);bend(610,1300,.23,.15);break;
  case 24:case 6:bootImpact(id===6?.96:.79);break;
  case 7:for(let j=0;j<7;j++)bend(450+j*77,150,.08,.033*j);break;
- case 8:chime([784,988,1175,1568],.09);break;
+ case 8:air(5200,.03,.3);bend(1900,700,.035,0,'square',.1);air(3600,.03,.2,.05);break;
  case 9:air(4200,.32);chime([659,831,1245],.065);break;
  case 10:bend(241,60,.15,0,'sine',.33);air(450,.1);break;
  case 11:if(playTake(20,.68))break;air(800,.67,.34);bend(88,850,.6);break;
@@ -4989,8 +4997,9 @@ function weaponSound(id){
  case 21:bend(550,930,.22);bend(660,1100,.22,.18);break
  }
 }
-function impactSound(id){
+function impactSound(id,level=.62){
  if(!ac||muted)return;
+ if(id===8){if(prefs.fx&&!playTake(135,level,.95+rand(.1))){hiss(fxBus,ac.currentTime,5200,.12,.24);note(fxBus,ac.currentTime,2600,.3,'sine',.05,2300)}return}
  if(takes.has(22)){hitFoley(id);return}
  let freq=[160,95,180,350,88,410,135,264,825,530,110,330,740,988,280,660,500,950,480,82,165,540,220,220,116][id];
  tone(freq,.24,'triangle',.2,freq*.32);
@@ -5049,6 +5058,7 @@ function raceCue(event,index=0,total=me?.run?.total||0){
  note(fxBus,now+.04,175,.32,'triangle',.12,1040);break;
  case 'super':playTake(44,.4+index*.06,.88+index*.1);playTake(46,.34,1.1);hiss(fxBus,now,900+index*420,.5,.12+index*.03);break;
  case 'rocket':playTake(44,.55,1);playTake(46,.5,1);note(fxBus,now,88,.62,'sawtooth',.09,520);hiss(fxBus,now,760,.7,.2);break;
+ case 'burnout':playTake(132,.55)||hiss(fxBus,now,500,.5,.14);break;
  case 'draft':if(playTake(46,.5,1.25)){hiss(fxBus,now,2100,.42,.09);break}hiss(fxBus,now,1500,.5,.2);break;
  case 'tick':playTake(107,.22,1.25+.5*index)||note(fxBus,now,720+index*380,.045,'triangle',.07);break;
  case 'stop':playTake(109,.34,1.1)||pitched('bell',[12,19],.05,.16);break;
@@ -5118,6 +5128,9 @@ function motorMix(now,racing,speed,ease){
  const breeze=state==='match'?abs(match.play.wind)/47:racing?weather.gust:0;
  loopMix(89,.116*breeze,.88+.16*breeze,ease);
  loopMix(146,state==='battle'?battle.fizz():0,1,ease);
+ // The boosters roar for as long as they burn, and carry down the track.
+ let roar=0;if(state==='race')for(const c of cars)if(boosters.on(c)&&c.skill>.1)roar=max(roar,c===me||split.active&&c.player?1:.6*clamp(1-abs(gap(c.s,me.s))/210,0,1));
+ loopMix(131,.62*roar,.97+.05*sin(now*2.3),ease);
  let gear=speed<63?0:speed<123?1:speed<174?2:3;
  let rpm=speed-[0,45,89,123][gear];
  let throttle=racing&&(auto||padThrottle()||down('ArrowUp','KeyW'))&&!padBrake()&&!down('ArrowDown','KeyS');
@@ -6999,7 +7012,7 @@ function kartLight(c,yaw){
  let b=c.boost>0,drift=c.drift>.05;
  if(b||drift||night){
  let custom=workshop.config(c.id);
- let col=b?workshop.flames[custom?.[8]||0]:drift?'#ffa73d':custom?.[0]?finishes[custom[0]][1]:paint[c.id];
+ let col=boosters.on(c)?'#ff8424':b?workshop.flames[custom?.[8]||0]:drift?'#ffa73d':custom?.[0]?finishes[custom[0]][1]:paint[c.id];
  glow(g,0,0,13,4,col,b?.82:.46)
  }
  if(c.spin||cos(yaw)<.7)return;
@@ -7104,10 +7117,11 @@ function icon(id,x,y,size,age=t){
  if(id===22){glow(g,x,y,size*.77,size*.77,'#ef447e');star(x,y,size*.48);return}
  if(id===17)return ricochetDisc(x,y,size,age);
  let a=img['gear'+id];if(!a)return;
+ if(id===8)glow(g,x,y,size*.7,size*.7,'#ffb52b',.42+.08*sin(age*9));
  g.save();g.translate(x,y);
  if(id===6)g.rotate(age*11.4);
  else if([2,7,10,14].includes(id))g.rotate(age*6);
- else if([0,5,12,15,21].includes(id))g.rotate(sin(age*6)*.13);
+ else if([0,5,8,12,15,21].includes(id))g.rotate(sin(age*6)*.13);
  g.drawImage(a,-size/2,-size/2,size,size);g.restore()
 }
 function flight(q,a=q.age){
@@ -7122,15 +7136,18 @@ function flight(q,a=q.age){
  if(id===1)return 8+abs(sin(a*12))*2;
  if(id===12)return 6+3*abs(sin(a*13));
  if(id===17)return 6+sin(a*7);
+ if(id===8)return 8+.8*sin(a*8);
  if(id===9)return 9+4*sin(a*6);
  if(id===7)return 5+9*abs(sin(a*7+q.phase));
  let u=mod(a*(id===10?2.8:id===5?2.1:1.6)+q.phase,1);
  return 5+(id===2?8:15)*4*u*(1-u)
 }
 function projectile(q,x,y,k){
- let id=q.id,h=flight(q),w=({1:18,2:10,4:14,5:14,6:16,7:8,9:15,10:15,12:15,14:14,17:16,19:25,24:17})[id];
- oval(x,y,k*w*.45,k*1.45,'#080f235e');
+ let id=q.id,h=flight(q),w=({1:18,2:10,4:14,5:14,6:16,7:8,9:15,10:15,12:15,14:14,17:16,19:25,24:17,8:17})[id];
+ if(id===8)glow(g,x,y,k*21,k*6.5,'#ffc23a',.62);
+ oval(x,y,k*w*(id===8?.24:.45),k*(id===8?.9:1.45),'#080f235e');
  y-=h*k;
+ if(id===8)return lights.bulb(q,x,y,k,k*w);
  if(id!==19)glow(g,x,y,w*k*.95,w*k*.9,hues[id],.35);
  g.save();g.translate(round(x),round(y));
  if(id===6)g.rotate(-.21+.07*sin(q.age*8));
@@ -7150,6 +7167,7 @@ function projectile(q,x,y,k){
 function comet(o,x,y,k){
  let {id,j,h}=o,d=(1-j/9)*k;
  if(id===6&&j<3)return;
+ if(id===8){glow(g,x,y-h*k,2.6*d,2.2*d,j%2?'#ffb52b':'#fff0b0',.6*(1-j/9));return}
  g.save();g.globalAlpha=(1-j/9)*.66;y-=h*k;
  if(id===9||id===14||id===17){
  for(let s of [-1,1])oval(x+s*2*k,y+sin(j+t*14)*k,2*d,d,s>0?white:hues[id])
@@ -7181,6 +7199,7 @@ function advanceShots(dt){
  if(q.trail.length>8)q.trail.pop();
  q.nextTrail=q.age+.016
  }
+ if(id===8){lights.fly(q,dt);continue}
  q.s+=q.v*dt;q.x+=q.dx*dt;
  if(abs(q.x)>65){
  q.x=clamp(q.x,-65,65);q.dx*=-1;
@@ -7194,6 +7213,155 @@ function advanceShots(dt){
  }
  }
 }
+// Nina's Lights Out. The bulb holds one compass heading, so it runs dead
+// straight across a bend and comes off the barrier at the angle it went in.
+const lights=(()=>{
+ const pace=335,rail=65,hold=2.5,fade=.5,span=hold+fade,late=[];
+ const facing=c=>c.player?chassisAngle(c):c.yaw;
+ function throwBulb(c){
+  const rel=facing(c);
+  return {uid:++shotSerial,id:8,owner:c,s:c.s+10*cos(rel),x:clamp(c.x+10*sin(rel),-rail,rail),v:pace*cos(rel),dx:pace*sin(rel),
+   a:tangent(c.s)+rel,launch:0,phase:0,trail:[],nextTrail:0,life:4.2,age:0,seen:[c]}
+ }
+ function fly(q,dt){
+  // A length of road is shorter on the inside of a bend than on the outside.
+  // Measured half a step ahead, so it holds its line at any frame rate.
+  const half=q.s+dt*q.v/2,rel=wrapAngle(q.a-tangent(half)),near=pos(half-.5,q.x),far=pos(half+.5,q.x);
+  q.s+=dt*pace*cos(rel)/clamp(Math.hypot(far.x-near.x,far.y-near.y),.4,1.8);q.x+=dt*pace*sin(rel);
+  if(abs(q.x)>rail){
+   const side=Math.sign(q.x),road=tangent(q.s),now=wrapAngle(q.a-road);q.x=side*rail;
+   if(now*side>0){q.a=road-side*clamp(abs(now),.11,Math.PI-.11);tink(q)}
+  }
+  const next=wrapAngle(q.a-tangent(q.s));q.v=pace*cos(next);q.dx=pace*sin(next);
+  for(const c of cars)if(!c.done&&!q.seen.includes(c)&&!(c.air>0)&&abs(gap(c.s,q.s))<12&&abs(c.x-q.x)<11){q.life=0;strike(c,q.owner);return}
+  if(q.life<=0){burst(q,'#ffd98a',8);if(nearDriver(q.s,150))playTake(134,.3,.7)}
+ }
+ function tink(q){
+  if(q.age-(q.rang??-1)<.12)return;q.rang=q.age;
+  burst(q,'#ffdc6b',9);sparks.push({kind:'spark',flash:1,id:null,index:0,s:q.s,x:q.x,ds:0,dx:0,up:8,age:0,life:.2,col:white});
+  if(q.owner===me||nearDriver(q.s,170))playTake(134,q.owner===me?.7:.4,.94+rand(.14))
+ }
+ // First contact: the glass goes, whether or not the shield holds.
+ function strike(c,owner){
+  const shielded=c.immune>0;
+  if(shielded&&c.player&&c.guard&&!c.deflect){c.deflect=.6;if(!wifi.remote(c))raceCue('block');say('BLOCKED!',c)}
+  shatter(c,!shielded);noise(c,owner);
+  if(shielded)return;
+  c.dark=span;
+  if(c.player)say(names[owner.id]+'  /  '+powers[8][0],c);
+  // In plain sight the sparks say it themselves. Round a bend, the display does.
+  const ahead=gap(c.s,owner.s);
+  if(owner.player&&owner.run.notice===powers[8][0])owner.run.noticeLeft=0;
+  if(owner.player&&!(ahead>30&&ahead<300))say('LIGHTS OUT, '+names[c.id].toUpperCase()+'!',owner)
+ }
+ function noise(c,owner){
+  const mine=wifi.live?c===me||owner===me:c.player||owner.player;
+  if(mine||nearDriver(c.s,190))impactSound(8,mine?.62:.26)
+ }
+ function shatter(c,spell){
+  burst(c,'#ffd45e',14);
+  for(let i=0;i<9;i++)sparks.push({kind:'spark',shard:1+i,s:c.s,x:c.x,ds:c.v*.55+rand(50)-25,dx:rand(64)-32,up:22+rand(40),age:0,life:.7});
+  if(spell){sparks=sparks.filter(f=>!(f.sign&&f.c===c));sparks.push({kind:'spark',sign:1,c,s:c.s,x:c.x,ds:0,dx:0,up:0,age:0,life:1.7})}
+ }
+ // A fresh hit restarts the clock. The view is never darker than one bulb's worth.
+ function step(c,dt){
+  if(!c.dark&&!c.dim)return;
+  c.dark=c.done?0:max(0,c.dark-dt);
+  const u=min(1,c.dark/fade),want=u*u*(3-2*u);
+  c.dim=c.dim<want?min(want,(c.dim||0)+dt*11):want
+ }
+ // A guest hears about it from the host.
+ function receive(c,left){
+  if(!Number.isFinite(left))left=0;
+  if(left>(c.dark||0)+.4){shatter(c,true);if(c===me||nearDriver(c.s,190))impactSound(8,c===me?.62:.3)}
+  c.dark=clamp(left,0,span)
+ }
+ // Drawn over one racer's view and under their display. The kart's own
+ // headlights still pick out a little road, so the wheel is never blind.
+ function shade(){
+  const v=me.done?0:me.dim||0;
+  if(v>0){
+   g.save();g.translate(320,250);g.scale(1,.46);
+   const q=g.createRadialGradient(0,0,20,0,0,285);
+   for(const [at,a] of [[0,.62],[.3,.68],[.62,.84],[1,.925]])q.addColorStop(at,'rgba(3,4,13,'+a*v+')');
+   g.fillStyle=q;g.fillRect(-900,-1200,1800,2400);g.restore()
+  }
+  for(const a of late.splice(0))spell(...a)
+ }
+ const font={L:'10000,10000,10000,10000,10000,10000,11111',I:'111,010,010,010,010,010,111',G:'01110,10001,10000,10111,10001,10001,01110',
+  H:'10001,10001,10001,11111,10001,10001,10001',T:'11111,00100,00100,00100,00100,00100,00100',S:'01111,10000,10000,01110,00001,00001,11110',O:'01110,10001,10001,10001,10001,10001,01110',
+  U:'10001,10001,10001,10001,10001,10001,01110','!':'1,1,1,1,1,0,1'};
+ const dots=(()=>{
+  const out=[];
+  ['LIGHTS','OUT!'].forEach((word,row)=>{
+   const list=[];let x=0;
+   for(const ch of word){const rows=font[ch].split(',');rows.forEach((bits,j)=>{for(let i=0;i<bits.length;i++)if(bits[i]==='1')list.push([x+i,j+row*9.4])});x+=rows[0].length+1}
+   for(const [a,b] of list)out.push([a-(x-2)/2,b-7.7])
+  });
+  return out.map(([x,y],i)=>[x,y,mod(i*.618,1)])
+ })();
+ function sign(f,x,y,k){
+  if(f.c===me&&me.dim>0&&!shotPose)late.push([f,x,y,k]);else spell(f,x,y,k)
+ }
+ // The sparks leap out of the glass, hang as two words, then drop away.
+ function spell(f,x,y,k){
+  const gapx=clamp(.7*k,2.7,4.4),u=clamp(f.age/.3,0,1),out=1-(1-u)**3,rise=17*k+9*gapx,ox=x,oy=y-rise*(.35+.65*out);
+  const hold=clamp((f.life-f.age)/.5,0,1);
+  g.save();
+  if(me.dim<.5||shotPose){glow(g,ox,oy+gapx,gapx*32*out,gapx*17*out,'#1a0d18',.95*hold);glow(g,ox,oy+gapx,gapx*26*out,gapx*13*out,'#1a0d18',.8*hold)}
+  glow(g,ox,oy,gapx*27*out+4,gapx*15*out+4,'#ff9d1c',.55*hold);
+  if(f.age<.16)glow(g,x,y-7*k,k*20,k*18,'#fff3bd',1-f.age/.16);
+  for(const layer of [2,0,1])for(const [a,b,seed] of dots){
+   const drop=max(0,f.age-1.05-seed*.22),life=clamp(1-drop/.42,0,1);if(!life)continue;
+   const sway=(1-out)*sin(seed*40)*gapx*5,X=ox+a*gapx*out*(1+drop*.5*(seed-.5))+sway,Y=oy+b*gapx*out+190*drop*drop*(.6+seed)+sway*.6;
+   const beat=.82+.18*sin(f.age*31+seed*50),r=gapx*[.62,.36,.98][layer]*beat*(.55+.45*life);
+   g.globalAlpha=life*[.95,1,.6][layer];g.fillStyle=layer===2?'#2a0f12':layer?'#fffce0':seed<.4?'#ff8a1c':'#ffb52b';
+   g.fillRect(X-r,Y-r,2*r,2*r);
+   if(layer===1&&seed>.86)glint(X,Y,gapx*1.9*beat,'#fff6c4',f.age*4+seed*9)
+  }
+  g.restore()
+ }
+ function shard(f,x,y,k){
+  if(k>8.4)return;
+  const u=f.age/f.life,r=min(k,5.6)*(1.1+f.shard%3*.45);
+  g.save();g.globalAlpha=(1-u)*.95;g.translate(x,y-k*(7+f.up*f.age-62*f.age*f.age));g.rotate(f.shard*2.1+f.age*(f.shard%2?13:-11));
+  g.beginPath();g.moveTo(-r,-r*.5);g.lineTo(r*.9,-r*.25);g.lineTo(-r*.1,r*.8);g.closePath();
+  g.fillStyle=f.shard%3?'#fff1b8':'#ffffff';g.fill();g.strokeStyle='#c9791a';g.lineWidth=max(.4,r*.16);g.stroke();g.restore()
+ }
+ function bulb(q,x,y,k,size){
+  const buzz=.9+.1*sin(q.age*73);
+  glow(g,x,y,size*.98,size*.98,'#ffae1f',.72*buzz);
+  const n=mod(floor(q.age*17),12);
+  g.drawImage(img.bulb,n%4*160,floor(n/4)*160,160,160,x-size/2,y-size/2,size,size);
+  glow(g,x,y-size*.1,size*.34,size*.34,'#fffbe0',.5*buzz)
+ }
+ // What everyone else sees over a blacked-out kart: a dead bulb, trying to catch.
+ function spent(c){
+  if(!(c.dark>0)||c===me&&!shotPose||c.done)return;
+  // It waits for the flying words to clear.
+  const age=span-c.dark-(shotPose?0:1.15);if(age<0)return;
+  const a=clamp(age/.18,0,1)*clamp(c.dark/.35,0,1),k=abs(g.getTransform().a)/pixel||1,size=max(11.5,25/k)*(1+.35*(1-clamp(age/.18,0,1))),y=-19.5-size*.55+.6*sin(t*5);
+  const spit=sin(t*37+c.id)>.72&&sin(t*9.3+c.id*2)>-.1;
+  g.save();g.globalAlpha*=a;glow(g,0,y,size*.9,size*.9,'#0a0f26',.8);
+  g.translate(0,y);g.rotate(.12*sin(t*6.5));g.drawImage(img.spentBulb,-size/2,-size/2,size,size);
+  if(spit)glow(g,0,-size*.13,size*.5,size*.5,'#ffc247',.9);
+  g.restore()
+ }
+ // Rivals ease off for the bends they can no longer read.
+ function caution(c){
+  if(!(c.dark>0))return 1;
+  const bend=abs(wrapAngle(tangent(c.s+92)-tangent(c.s+4)));
+  return 1-.36*clamp((bend-.07)/.5,0,1)
+ }
+ // A computer Nina waits for somebody to be in front of the bulb.
+ function aimed(c,dt){
+  if(c.item!==8)return true;
+  c.aim=(c.aim||0)+dt;const from=pos(c.s,c.x),dir=tangent(c.s)+c.yaw;
+  const clear=c.aim>5||cars.some(o=>{const d=gap(o.s,c.s);if(o===c||o.done||o.air||d<16||d>230)return false;const p=pos(o.s,o.x);return abs(wrapAngle(atan2(p.y-from.y,p.x-from.x)-dir))<.075});
+  if(clear)c.aim=0;return clear
+ }
+ return {throw:throwBulb,fly,step,receive,shade,sign,shard,bulb,spent,caution,aimed,strike,span,tink}
+})();
 function sweep(c,id){
  let radius=id===3?106:id===15?145:165;
  rings.push({c,id,life:.65,radius,s:c.s,x:c.x,seen:[c]})
@@ -7228,6 +7396,77 @@ function waveArt(r){
  }
  g.restore()
 }
+// Archie's strap-on boosters. Modelled once, painted at every heading the kart
+// can face, then bolted to both flanks in the kart painter's own projection.
+const boosters=(()=>{
+ const cw=216,ch=160,pitch=.36,fit=.96,burn=2.7;
+ const on=c=>c.id===11&&c.skill>0;
+ const point=(a,side,fwd,height)=>[(side*cos(a)+fwd*sin(a))*.25,(height+pitch*(side*sin(a)-fwd*cos(a)))*.25-17];
+ // They swing out with a snap, and tuck in again as the fuel runs out.
+ function open(c){
+  const u=clamp((burn-c.skill)/.24,0,1),v=clamp(c.skill/.22,0,1);
+  return (u<1?1-(1-u)**3+.55*sin(u*Math.PI)*(1-u):1)*v
+ }
+ function flame(c,a,x,y,side,z){
+  const age=burn-c.skill,kick=1+1.1*max(0,1-age/.3),fade=clamp(c.skill/.3,0,1);
+  const len=(38+5*sin(t*61+side*2)+3*sin(t*97+side))*kick*fade*z*.25,dx=-sin(a),back=max(0,cos(a)),dy=(pitch+.34*back)*cos(a);
+  if(len<.4)return;
+  // Seen down the pipe the plume fills out towards the camera.
+  const r=(6.1+2.3*back)*fit*z*.25;x+=dx*r*.7;
+  glow(g,x+dx*len*.45,y+dy*len*.45,r*(3.1+1.3*back)+abs(dx)*len*.8,r*(3.1+1.6*back)+dy*dy*len,'#ff6a14',.7*fade);
+  for(const [q,w,col] of [[1,1,'#ff4d12'],[.8,.82,'#ff8d1c'],[.62,.62,'#ffd23f'],[.42,.42,'#fffbe0']]){
+   g.fillStyle=col;g.beginPath();
+   for(let j=11;j>=0;j--){
+    const u=j/11,k=r*w*(1-u**1.7)*(1+.16*sin(t*53+j*1.9+side)*u)+.02,X=x+dx*len*q*u,Y=y+dy*len*q*u;
+    g.moveTo(X+k,Y);g.ellipse(X,Y,k,k*(.80+.2*abs(dx)),0,0,tau)
+   }
+   g.fill()
+  }
+  // Shock diamonds along the core, and the flash as they light.
+  if(abs(dx)>.35)for(let j=1;j<4;j++){const u=j*.19;oval(x+dx*len*u,y+dy*len*u,r*.34*(1-u),r*.34*(1-u),'#ffffff')}
+  if(age<.3){const u=age/.3;glow(g,x,y,(7+13*u),(6+11*u),'#fff0b0',1-u)}
+ }
+ function draw(c,yaw,behind){
+  if(!on(c))return;
+  const n=mod(round(yaw*48/tau),48),a=n*tau/48,wide=open(c),z=.5+.5*min(1,wide);
+  const order=sin(a)<0?[1,-1]:[-1,1];
+  for(const side of order){
+   if((side*sin(a)<-.12)!==behind)continue;
+   const reach=side*(9+14*wide),y0=36-1.4*sin(t*47+side)*.25,cell=side>0?n:(48-n)%48,s=fit*z*.25/4;
+   const [x,y]=point(a,reach,-1,y0),jet=point(a,reach,-1-18.4*fit*z,y0);
+   const toward=cos(a)>-.2;
+   if(!toward)flame(c,a,...jet,side,z);
+   g.save();g.translate(x,y);g.scale(side*s,s);g.imageSmoothingEnabled=true;
+   g.drawImage(img.rocket,cell%8*cw,floor(cell/8)*ch,cw,ch,-cw/2,-ch/2,cw,ch);g.restore();
+   if(toward)flame(c,a,...jet,side,z)
+  }
+ }
+ // Smoke, embers and the sound of the burn. Runs on every device in a room.
+ function step(c,dt){
+  if(!on(c)){
+   if(c.lit){c.lit=false;for(let j=0;j<10;j++)puff(c,j%2?1:-1,.5);if(c.player&&(c===me||!wifi.live))raceCue('burnout')}
+   return
+  }
+  if(!c.lit){
+   c.lit=true;c.soot=0;c.shake=max(c.shake||0,.85);
+   for(let j=0;j<22;j++)puff(c,j%2?1:-1,1.5)
+  }
+  c.soot-=dt;
+  while(c.soot<0){c.soot+=.03;for(const side of [-1,1])puff(c,side,1)}
+ }
+ function puff(c,side,force){
+  sparks.push({kind:'spark',puff:force,s:c.s-13-rand(4),x:c.x+side*5.4+rand(2)-1,ds:c.v*.42-rand(30)*force,dx:(rand(26)-13)*force+side*4,
+   up:rand(9)*force,age:0,life:.55+rand(.4),tone:rand(1)})
+ }
+ return {on,draw,step}
+})();
+function smoke(f,x,y,k){
+ const u=f.age/f.life,r=(1.6+6.2*u**.7)*k*(.8+.4*f.tone),near=k<6.4?1:.55*clamp((14.5-k)/6,0,1);
+ if(!near)return;
+ y-=k*(7+f.up*f.age*2+5*u);
+ if(u<.42)glow(g,x,y,r*1.15,r*1.05,u<.2?'#ffe27a':'#ff8a2b',(1-u/.42)*.95*near);
+ if(u>.12)glow(g,x,y,r*1.5,r*1.35,f.tone<.5?'#f1f3fa':'#b9bfce',.62*(1-u)*near)
+}
 function powerAura(c){
  let id=c.id;
  if(c.guard){
@@ -7239,17 +7478,13 @@ function powerAura(c){
  let a=t*5+j*2.4,r=19-mod(t*19+j*4,14);
  line(cos(a)*r,-4+sin(a)*r*.45,cos(a)*(r-4),-4+sin(a)*(r-4)*.45,j%2?pinkLight:white,.55)
  }
- if(c.sun>0){
- glow(g,0,-7,17,18,'#ffbe27',.45);
- for(let i=0;i<12;i++){let a=t*3+i*tau/12;line(cos(a)*10,-7+sin(a)*10,cos(a)*12,-7+sin(a)*12,gold,.8)}
- }
  if(c.skill&&id===0){
  for(let s of [-1,1])for(let j=0;j<4;j++){
  let y=-16+mod(t*14+j*5,20);
  line(10*s,y,12*s,y-2,aqua,.6);line(12*s,y-2,12*s,y-5,aqua,.6);oval(12*s,y-5,.8,.8,white)
  }}
  if(c.skill&&id===13)for(let j=0;j<9;j++)star(12*cos(t*6+j*.7),-7+12*sin(t*6+j*.7),1.35);
- if(c.skill&&id===11)for(let s of [-1,1]){glow(g,s*6,0,4,9,'#ff7516');icon(11,s*7,-4,8)}
+ if(boosters.on(c))glow(g,0,-.5,17,6,'#ff7a1e',.55+.12*sin(t*41));
  if(c.turbo>0)for(let j=0;j<3;j++){
  let y=mod(t*18+j*3,9);
  for(let s of [-1,1])line(s*4,y,0,y-2,j%2?aqua:gold,.6)
@@ -7258,6 +7493,7 @@ function powerAura(c){
 const pinkLight='#ff82ef';
 function statusArt(c){
  if(c.wrapped)icon(9,0,-8,19);
+ lights.spent(c);
  if(c.spin&&c.struck!=null){
  let id=c.struck;
  if(id===19)for(let s of [-1,1])oval(s*6,-1,4,1.5,'#1c123a');
@@ -7362,16 +7598,15 @@ function idleDriver(id,x,y,height){
   path('M-6 0Q-3 3 0 2M-1 5Q2 4 2 2',null,'#aa5c3f',.64);
   path('M-2 1Q0 2 3 0',null,'#fff0b4',1);g.restore()
  }
- if(id===8){
-  for(let i=0;i<12;i++){let a=i*tau/12+time*.54;
-   line(33*cos(a),48+33*sin(a),41*cos(a),48+41*sin(a),gold,1.45)}
- }
+ // Nina's lamp clicks off now and then, and takes the room with it.
+ const snap=mod(time,4.6),gloom=id===8?clamp((snap-3.2)/.05,0,1)*clamp((4.35-snap)/.25,0,1):0;
+ if(id===8)glow(g,-8,50,54,50,'#ffc53d',.5*(1-gloom));
  if(id===11){
-  let h=mod(time,2.6)/2.6,ry=111-h*148;
-  for(let i=0;i<5;i++)oval(38+sin(i)*2,ry+9+i*3,2+i*.42,3,i%2?gold:'#ff8041');
-  prop(11,38,ry,24,time,-.63)
+  let h=mod(time,2.6)/2.6,ry=121-h*172;
+  for(let i=0;i<9;i++){const u=i/9,w=sin(i*2.3+time*7)*(1+3*u);glow(g,38+w,ry+15+i*6.4,4+8*u,4+7*u,i<2?'#ff8a2b':i%2?'#f1f3fa':'#b9bfce',.85*(1-u))}
+  prop(11,38,ry,31,time,-.70)
  }
- g.save();g.translate(shift,96-size*.5+rise);g.rotate(tilt);
+ g.save();g.globalAlpha*=1-.62*gloom;g.translate(shift,96-size*.5+rise);g.rotate(tilt);
  g.drawImage(expression(id,blinkFrame(id,time)),-size/2,-size/2,size,size);g.restore();
  switch(id){
  case 17:prop(23,37,84-36*abs(bob),23);break
@@ -7425,8 +7660,13 @@ function idleDriver(id,x,y,height){
   break
  }
  case 8:{
-  let py=67+flow*5;glow(g,-34,py,25,25,'#ffb928',.53);prop(8,-34,py,29,time*.26);
-  for(let j=0;j<5;j++)sparkle(-34+17*cos(j*1.26+time),py+17*sin(j*1.26+time),beat+j);break
+  const py=66+flow*5,k=1+.12*sin(min(1,mod(time,4.6)/.3)*Math.PI);
+  if(gloom>.5){g.save();g.translate(-33,py);g.rotate(-.35);g.drawImage(img.spentBulb,-16,-16,32,32);g.restore()}
+  else{
+   glow(g,-33,py,30,30,'#ffb928',.6);prop(8,-33,py,33*k,time*.26);
+   for(let j=0;j<5;j++)sparkle(-33+21*cos(j*1.26+time),py+20*sin(j*1.26+time),beat+j)
+  }
+  break
  }
  case 9:{
   let u=mod(time*.51,1),h=80-5*abs(sin(Math.PI*u));
@@ -7566,7 +7806,7 @@ function horn(c=me){
 // Finished karts keep rolling round the circuit under their own steam.
 function rollOn(c,dt){
  if(c.retired||wifi.guest)return;
- for(const k of ['boost','slide','drift','guard','sun','magnet','turbo','skill','wrapped','trick','draft','shake','rollT'])c[k]=0;
+ for(const k of ['boost','slide','drift','guard','sun','dark','dim','magnet','turbo','skill','wrapped','trick','draft','shake','rollT'])c[k]=0;
  for(const k of ['spin','hop','air','settle','throwTime'])c[k]=max(0,(c[k]||0)-dt);
  c.skidding=false;c.tricked=false;
  const target=c.spin?32:c.player?104:150;
@@ -7596,7 +7836,8 @@ function speedStep(c,dt,human,assist,brake,gas,off){
  let target=human?topSpeed*coinMultiplier(c):c.top*(topSpeed/177)+clamp((pace-c.s)*.018,-3,6);
  const gasAxis=wifi.remote(c)?0:human?padGas(c):0;
  if(human&&!auto&&!assist&&gasAxis>.08&&!pressed(0,c)&&(split.active||!down('ArrowUp','KeyW')))target*=.4+.6*gasAxis;
- if(c.boost>0)target=assist?255:boostSpeed;
+ if(!human)target*=lights.caution(c);
+ if(c.boost>0)target=(assist?255:boostSpeed)*(human?1:lights.caution(c));
  else if(off&&!c.air)target*=.60;
  if(wifi.live)target*=[.82,1,1.16][wifi.rule[2]];
  if(brake||!gas)target=0;
@@ -7733,9 +7974,9 @@ function driveOpponent(c,dt){
  c.yaw=c.spin?0:follow(c.yaw,aim,13,dt);
  // Rivals throw the tail out through the tight stuff as well.
  const tight=wrapAngle(tangent(c.s+70)-tangent(c.s-6));
- c.slide=!c.air&&!c.spin&&!c.done&&c.v>110&&abs(tight)>(c.slide?.24:.40)?Math.sign(tight):0;
+ c.slide=!c.air&&!c.spin&&!c.done&&!(c.dark>0)&&c.v>110&&abs(tight)>(c.slide?.24:.40)?Math.sign(tight):0;
  c.drift=c.slide?min(1.9,c.drift+dt*.95):0;
- if(c.hold&&c.delay<=0)use(c);
+ if(c.hold&&c.delay<=0&&lights.aimed(c,dt))use(c);
  c.x=clamp(c.x+c.v*sin(c.yaw)*dt,-81,81);
  let curve=wrapAngle(tangent(c.s+14)-tangent(c.s-14))/28;
  c.s+=dt*c.v*cos(c.yaw)/clamp(1-curve*c.x,.6,1.5)
@@ -7782,6 +8023,10 @@ function sceneArt(){
  for(let i=0;i<25;i++){
  let x=i%5,y=floor(i/5);
  img['gear'+i]=cutArt(img.treasures,cols[x]+1,rows[y]+1,cols[x+1]-cols[x]-2,rows[y+1]-rows[y]-2)
+ }
+ // Lights Out and the strap-on boosters carry their own artwork.
+ for(const [key,x,y,d] of [['gear8',640,0,256],['spentBulb',656,256,224],['gear11',896,0,256]]){
+  const a=img[key]=surface(d,d);a.getContext('2d').drawImage(img.bulb,-x,-y)
  }
  const bands=[0,160,308,445,579,724];
  for(let j=0;j<5;j++){
@@ -10782,8 +11027,8 @@ const split=(()=>{
    for(let j=0;j<5;j++)box(11+17*j,340,14,6,j<r.total%5||r.total===coinLimit?gold:'#4a6181');
    text(coinBonus(c)+' SPEED',103,338,9.8,gold,'left')
   }
-  const duration=c.magnet||c.guard||c.sun;
-  const status=duration?(c.magnet?'MAGNET':c.sun?'SUN':'GUARD')+' '+Math.ceil(duration)+'s':c.boost?'TURBO':time(clock);
+  const duration=c.dark||c.magnet||c.guard;
+  const status=duration?(c.dark?'DARK':c.magnet?'MAGNET':'GUARD')+' '+Math.ceil(duration)+'s':c.boost?'TURBO':time(clock);
   text(status,307,337,11.5,duration||c.boost?col:white,'right');
   if(count>0||clock<.8){
    g.save();g.translate(160,182);g.scale(.69,.69);g.translate(-320,-180);
@@ -10802,8 +11047,8 @@ const split=(()=>{
   slab(58,5,44,15,col,4,.85);text('LAP '+min(c.lap+1,3)+'/3',80,9.2,8.4,white);
   g.drawImage(coinFace(0),106,6,13,13);text(r.total,122,8.8,9,gold,'left');
   if(c.hold)itemWindow(160,21,13);
-  const duration=c.magnet||c.guard||c.sun;
-  if(duration||c.boost)text(duration?(c.magnet?'MAGNET':c.sun?'SUN':'GUARD')+' '+Math.ceil(duration):'TURBO',314,9,9,duration?col:'#8dfff0','right');
+  const duration=c.dark||c.magnet||c.guard;
+  if(duration||c.boost)text(duration?(c.dark?'DARK':c.magnet?'MAGNET':'GUARD')+' '+Math.ceil(duration):'TURBO',314,9,9,duration?col:'#8dfff0','right');
   if(count>0||clock<.8){
    g.save();g.translate(160,92);g.scale(.52,.52);g.translate(-320,-180);gridLights();g.restore()
   }else{g.save();g.translate(0,-22);g.scale(1,.8);warnings(160);g.restore();announce(160,48,.62)}
@@ -10852,7 +11097,7 @@ const split=(()=>{
   const primary=me;
   try{views((i,h)=>{
    me=cars[i];if(me.done){finished(me,h);return}
-   g.save();lensFit();world();g.restore();
+   g.save();lensFit();world();lights.shade();g.restore();
    seats>2?hudSmall(me):hudFor(me)
   },board)}finally{me=primary}
  }
@@ -11288,7 +11533,7 @@ const wifi=(()=>{
   });
   const b=boxes.map(b=>[b.taken,...team.map((p,i)=>b.row[i+1]||0)]);
   send(['f',epoch,++serial,count,clock,list,b,shots.map(q=>[cars.indexOf(q.owner),pack(q,shotFields)]),
-   rings.map(r=>[cars.indexOf(r.c),r.id,r.life,r.radius,r.s,r.x]),timeout],-1,true)
+   rings.map(r=>[cars.indexOf(r.c),r.id,r.life,r.radius,r.s,r.x]),timeout,cars.map(c=>round((c.dark||0)*100)/100)],-1,true)
  }
  function applyFrame(a){
   const safe=v=>v===null||typeof v==='boolean'||Number.isFinite(v);
@@ -11335,9 +11580,11 @@ const wifi=(()=>{
     }
    }
   });
+  cars.forEach((c,i)=>lights.receive(c,Array.isArray(a[10])?a[10][i]:0));
   boxes.forEach((b,i)=>{let v=a[6][i];b.taken=v[0];b.row[me.player]=v[me.player]});
-  const trails=new Map(shots.map(q=>[q.uid,q.trail]));
+  const trails=new Map(shots.map(q=>[q.uid,q.trail])),flying=new Map(shots.map(q=>[q.uid,q]));
   shots=a[7].map(([i,row])=>unpack({owner:cars[i],trail:trails.get(row[0])||[]},shotFields,row));
+  for(const q of shots)if(q.id===8){const was=flying.get(q.uid);if(was){q.rang=was.rang;if(was.dx*q.dx<0&&abs(q.x)>38)lights.tink(q)}}
   rings=a[8].map(([i,id,life,radius,s,x])=>({c:cars[i],id,life,radius,s,x}))
  }
  function controls(){
@@ -11349,7 +11596,7 @@ const wifi=(()=>{
   if(count||stamp-lastRx>140)return;
   // Only predict poses. Inventories, impulses and race progress come from host.
   clock+=dt;fxStep(dt);driftTap=max(0,driftTap-dt);me.run.flash=max(0,me.run.flash-dt);
-  roulette(me,dt);for(const c of cars){c.shake=max(0,(c.shake||0)-dt*((c.shake||0)+.6)*2.6);c.trick=max(0,c.trick-dt)}
+  roulette(me,dt);for(const c of cars){lights.step(c,dt);c.shake=max(0,(c.shake||0)-dt*((c.shake||0)+.6)*2.6);c.trick=max(0,c.trick-dt)}
   for(const c of cars)if(!c.done){
    if(c===me&&!c.spin){
     for(let left=dt;left>0;left-=1/90)drive(c,min(left,1/90),input[0],!!input[2],abs(c.x)>61);
@@ -12238,7 +12485,7 @@ const tape=(()=>{
  function reset(){frames=[];next=0}
  function lean(c){return c.player?chassisAngle(c)-c.slide*.38:c.yaw*1.5}
  function row(c){
-  return [c.s,c.x,lean(c),c.air||0,(c.boost>0?1:0)|(c.spin>0?2:0)|(c.trick>0?4:0)|(c.sun>0?8:0)|(c.guard>0?16:0)|(c.throwTime>0?32:0),c.drift||0,c.slide||0,c.v,c.trickDir||1,c.skill||0]
+  return [c.s,c.x,lean(c),c.air||0,(c.boost>0?1:0)|(c.spin>0?2:0)|(c.trick>0?4:0)|(c.dark>0?8:0)|(c.guard>0?16:0)|(c.throwTime>0?32:0),c.drift||0,c.slide||0,c.v,c.trickDir||1,c.skill||0]
  }
  function step(){
   if(clock<next||frames.length>2600)return;
@@ -12254,7 +12501,7 @@ const tape=(()=>{
  }
  function pose(c,r,q,u){
   c.s=mix(r[0],q[0],u);c.x=mix(r[1],q[1],u);c.air=r[3]&&q[3]>r[3]+.2?r[3]:mix(r[3],q[3],u);c.v=mix(r[7],q[7],u);
-  const f=r[4];c.boost=f&1?.8:0;c.spinning=!!(f&2);c.sun=f&8?1:0;c.guard=f&16?1:0;c.throwTime=f&32?.2:0;c.skill=r[9];
+  const f=r[4];c.boost=f&1?.8:0;c.spinning=!!(f&2);c.dark=f&8?1:0;c.guard=f&16?1:0;c.throwTime=f&32?.2:0;c.skill=r[9];
   c.drift=r[5];c.slide=r[6];c.trickDir=r[8];c.angle=r[2]+wrapAngle(q[2]-r[2])*u;
   c.spin=c.spinning?max(.05,(c.spin||.42)-.0167):0;c.spinTime=.42;
   if(f&4){c.trickLen=.46;c.trick=max(.03,(c.trick||.46)-.0167)}else c.trick=0
