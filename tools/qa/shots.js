@@ -1,7 +1,7 @@
 // Races every circuit and saves screenshots for visual review.
 // usage: node tools/qa/shots.js <outdir> [courses=0,1,..] [seconds=9,24] [scale=1] [query]
 const {serve,open,pilot,chromium}=require('./lib'),fs=require('fs');
-const [out='.',which='',at='9,24',dpr='1',query='']=process.argv.slice(2);
+const [out='.',which='',at='9,24',dpr='1',query='?road=gpu']=process.argv.slice(2);
 (async()=>{
  fs.mkdirSync(out,{recursive:true});
  const server=await serve(),browser=await chromium.launch();

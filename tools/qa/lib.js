@@ -14,7 +14,8 @@ function serve(){
   }).listen(0,'127.0.0.1',()=>done(server))
  })
 }
-async function open(browser,server,{query='',context={},init}={}){
+// The container has no GPU, so ask for the shader path explicitly.
+async function open(browser,server,{query='?road=gpu',context={},init}={}){
  const ctx=await browser.newContext({viewport:{width:1280,height:720},...context});
  const page=await ctx.newPage(),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
