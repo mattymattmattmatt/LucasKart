@@ -19,9 +19,10 @@ const checks={
    // Turbo tiers by charge time on a clean road.
    const release=charge=>{qaGrid();me.v=150;me.x=0;me.slide=1;me.shifted=true;me.drift=charge;keys={ArrowUp:1};update(1/90);return round(me.boost*100)/100};
    out.tiers=[.5,.9,1.6,2.38].map(release);
-   qaGrid();me.v=150;let tm=0;const at=[];steerInput=()=>1;keys={ArrowUp:1,ShiftLeft:1};
-   while(at.length<3&&tm<6){const a=driftTier(me.drift);me.x=0;me.v=150;update(1/90);tm+=1/90;if(driftTier(me.drift)>a)at.push(round(tm*100)/100)}
-   out.charge=at;steerInput=()=>0;
+   // Holding stops at gold. Swinging the steering goes on to orange and violet.
+   const charge=steer=>{qaGrid();me.v=150;let tm=0;const at=[];steerInput=()=>steer(tm);keys={ArrowUp:1,ShiftLeft:1};
+    while(at.length<3&&tm<4){const a=driftTier(me.drift);me.x=0;me.v=150;update(1/90);tm+=1/90;if(driftTier(me.drift)>a)at.push(round(tm*100)/100)}return at};
+   out.held=charge(()=>1);out.charge=charge(s=>floor(s/.3)%2?.3:1);out.shaky=charge(s=>floor(s/.1)%2?.75:1);steerInput=()=>0;
    // Tricks: only in the air, once per jump, paid on landing.
    qaGrid();ramps.length=0;pads.length=0;attractions.length=0;
    me.v=150;me.air=.85;keys={ArrowUp:1};update(1/90);keys.ShiftLeft=1;update(1/90);out.trick=me.tricked&&me.trick>.3;me.boost=0;
@@ -39,7 +40,8 @@ const checks={
    return out
   });
   eq(r.tiers,[0,.78,1.25,1.9],'drift boosts');
-  ok(r.charge.length===3&&r.charge[0]>.5&&r.charge[0]<.7&&r.charge[1]>1.4&&r.charge[1]<1.7&&r.charge[2]>2.4&&r.charge[2]<2.7,'drift charge times '+r.charge);
+  ok(r.held.length===1&&r.held[0]>.5&&r.held[0]<.7,'a held drift reaches gold only '+r.held);eq(r.shaky,r.held,'small wobbles do not count');
+  ok(r.charge.length===3&&r.charge[0]>.5&&r.charge[0]<.7&&r.charge[1]>1&&r.charge[1]<1.4&&r.charge[2]>1.6&&r.charge[2]<2.1,'rocked drift charge times '+r.charge);
   ok(r.trick&&r.trickBoost&&r.tricks===1,'trick '+JSON.stringify(r));
   ok(r.tow[0]>=.9&&r.tow[0]<=1.2&&!r.tow[1],'slipstream '+r.tow);
   eq(r.rocket.map(v=>v>=85?2:v>=45?1:0),[0,2,1,0],'rocket start');
@@ -98,6 +100,29 @@ const checks={
   // Buttons follow the wider frame.
   const spot=await page.evaluate(async()=>{await new Promise(r=>requestAnimationFrame(r));const b=canvas.getBoundingClientRect(),z=buttons.find(z=>z.fn===pause);return [b.left+(z.x+z.w/2+wide)*b.width/(W+2*wide),b.top+(z.y+z.h/2)*b.height/H]});
   await page.touchscreen.tap(...spot);await page.waitForFunction("state==='pause'",null,{timeout:2000});
+  return errors
+ },
+ // One tap with tilt steering, one held R1 on a controller, on the road and in battle.
+ async 'rocking a drift charges violet'(b,s){
+  const {page,errors}=await open(b,s,{context:phone});await park(page);await page.evaluate(sim);
+  const r=await page.evaluate(()=>{
+   const out={},tip=v=>{tilt=v;lastTilt=performance.now()};
+   const go=(begin,steer,end,step,kart)=>{let top=0,tm=0;const c=kart();steer(.9);begin();
+    for(;tm<4&&(tm<.3||c.slide);tm+=1/90){steer(end&&tm>end?.9:floor(tm/.3)%2?.3:.9);if(state==='race'){c.x=0;c.v=150}else{c.px=0;c.py=0;c.v=120}step(1/90);top=max(top,driftTier(c.drift))}
+    return [top,round(tm*10)/10,round(c.boost*10)/10]};
+   const race=()=>me,arena=()=>battle.karts[0];
+   qaGrid();out.tap=go(()=>tapHalf(100),tip,.01,update,race);
+   qaGrid();out.rock=go(()=>tapHalf(100),tip,1.6,update,race);
+   padMode=false;gameMode='battle';battle.arena=0;battle.start();battle.ready=.01;for(let i=0;i<5;i++)battle.step(1/90);battle.karts.slice(1).forEach(k=>k.hide=k.immune=99);
+   battle.karts[0].v=120;out.arena=go(()=>battle.tap(100),tip,1.6,battle.step,arena);battle.leave('arcade');
+   // A controller: hold R1 (bit 5) and swing the stick.
+   padsChanged(3,-1,-1,-1);qaGrid();let bits=1|1<<5;const stick=v=>padEvent(3,bits,v,0,0,0);
+   let n=0;out.pad=(()=>{me.v=150;let top=0;for(let tm=0;tm<2.2;tm+=1/90){stick(floor(tm/.3)%2?.1:.9);me.x=0;me.v=150;update(1/90);top=max(top,driftTier(me.drift))}bits=1;stick(0);update(1/90);return [top,round(me.boost*10)/10]})();
+   return out
+  });
+  eq([r.tap[0],r.rock[0],r.arena[0],r.pad[0]],[1,3,3,3],'turbo levels');
+  ok(r.tap[1]<1.1&&r.rock[1]>1.6&&r.rock[1]<3,'rocking keeps a tapped drift going '+JSON.stringify(r));
+  eq([r.rock[2],r.pad[1]],[1.9,1.9],'violet boost');
   return errors
  },
  async 'keyboard race to results'(b,s){
@@ -375,6 +400,10 @@ const checks={
   ok(h.live&&g.live&&!h.kicked,'still connected '+JSON.stringify([h,g]));
   const drift=Math.max(...h.s.map((v,i)=>Math.abs(v-g.s[i])));
   ok(Math.abs(h.clock-g.clock)<.6&&drift<120,'karts agree, worst '+drift);ok(h.s.filter(v=>v>300).length>=2,'both drove '+h.s);
+  // The joining phone rocks a tapped drift, and the host has to count the swings.
+  await host.evaluate(()=>{const c=cars.find(c=>c.player&&c!==me);window.qaTop=0;const old=update;update=dt=>{c.x=0;c.air=c.spin=0;c.v=max(c.v,130);old(dt);qaTop=max(qaTop,driftTier(c.drift))}});
+  await guest.evaluate(()=>{clearInterval(window.qaDrive);keys={};let from=0;steerInput=()=>from&&floor((performance.now()-from)/330)%2?.25:.85;setTimeout(()=>{from=performance.now();driftTap=0;tapHalf(100)},500)});
+  await host.waitForFunction('qaTop===3',null,{timeout:9000}).catch(async()=>{throw Error('host counted turbo level '+await host.evaluate('qaTop'))});
   return errors
  }
 };
