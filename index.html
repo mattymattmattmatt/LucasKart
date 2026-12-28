@@ -2686,10 +2686,10 @@ function start(){
  for(let o of hoops)o.taken=-1;
  resetCoins();
  sound();resetRaceAudio();state='race';count=3.4;clock=0;finish=[];lapTimes=[];shots=[];rings=[];boxes=[];fingers={};keys={};auto=!split.active&&touch&&!padMode;resetTilt();driftTap=0;
- let pool=names.slice(0,story?16:rosterSize()).map((_,i)=>i).filter(i=>i!==pick&&(!split.active||i!==split.picks[1]));
- cars=Array.from({length:trialRace()?1:8},(_,i)=>({id:split.active&&i===1?split.picks[1]:i?pool.splice(floor(rand(pool.length)),1)[0]:pick,s:-16-floor((7-i)/2)*28,x:i%2?20:-20,v:0,yaw:0,top:168+rand(16)+paceChange(),air:0,lane:rand(74)-37,throwTime:0,sun:0,turbo:0,hold:false,item:null,charges:0,magnet:0,guard:0,boost:0,spin:0,immune:0,skill:0,drift:0,wrapped:0,delay:0,pad:0,lap:0,done:false,rev:0,draft:0,draftWait:0,trick:0,trickLen:0,trickDir:1,tricked:false,rollT:0,shake:0,pull:0}));finT=0;finSkip=false;revTap=0;lookTap=0;raceQuality.reset();
- me=cars[0];setupDriver(me,1);if(split.active)setupDriver(cars[1],2);setupStory();
- if(!story)for(let c of cars.slice(split.active?2:1))c.lineSkill=[...pads,...ramps].filter(()=>rand(1)<[.16,.3,.48][prefs.pace]);
+ let pool=names.slice(0,story?16:rosterSize()).map((_,i)=>i).filter(i=>i!==pick&&!split.has(i));
+ cars=Array.from({length:trialRace()?1:8},(_,i)=>({id:split.active&&i&&i<split.seats?split.picks[i]:i?pool.splice(floor(rand(pool.length)),1)[0]:pick,s:-16-floor((7-i)/2)*28,x:i%2?20:-20,v:0,yaw:0,top:168+rand(16)+paceChange(),air:0,lane:rand(74)-37,throwTime:0,sun:0,turbo:0,hold:false,item:null,charges:0,magnet:0,guard:0,boost:0,spin:0,immune:0,skill:0,drift:0,wrapped:0,delay:0,pad:0,lap:0,done:false,rev:0,draft:0,draftWait:0,trick:0,trickLen:0,trickDir:1,tricked:false,rollT:0,shake:0,pull:0}));finT=0;finSkip=false;revTap=0;lookTap=0;raceQuality.reset();
+ me=cars[0];setupDriver(me,1);if(split.active)for(let i=1;i<split.seats;i++)setupDriver(cars[i],i+1);setupStory();
+ if(!story)for(let c of cars.slice(split.active?split.seats:1))c.lineSkill=[...pads,...ramps].filter(()=>rand(1)<[.16,.3,.48][prefs.pace]);
  if(cupRace())cup.grid();
  if(trialRace())trials.ready();else placeItems();
 }
@@ -2804,7 +2804,7 @@ function update(dt){
   c.run.chain=0;c.run.laps.push(crossed);
   if(c.lap<wifi.laps()){
    if(prefs.messages||c.lap===wifi.laps()-1)say(c.lap===wifi.laps()-1?'FINAL LAP':story?names[rival.id]+': '+radio[stage]:'LAP '+(c.lap+1),c);
-   if((!wifi.live||c===me)&&(!split.active||cars[2-c.player].lap<c.lap))raceCue(c.lap===wifi.laps()-1?'final':'lap')
+   if((!wifi.live||c===me)&&(!split.active||cars.every(o=>o===c||!o.player||o.lap<c.lap)))raceCue(c.lap===wifi.laps()-1?'final':'lap')
   }
  }
  if(c.lap===wifi.laps()){
@@ -2813,7 +2813,7 @@ function update(dt){
  }
  }
  }
- if(!wifi.live&&me.done&&(!split.active||cars[1].done)){
+ if(!wifi.live&&me.done&&(!split.active||cars.every(c=>!c.player||c.done))){
  // The karts cross the line at full noise and roll on while the camera
  // swings round to the driver. A tap or button goes straight to results.
  if(!split.active){
@@ -3165,7 +3165,7 @@ void main(){
  }
  function draw(cx,cy,a){
   if(!has||!ready())return false;
-  const q=pixel*(split.active&&split.seats>2?.5:1),across=W+wide*2,w=round(across*q),h=round((H-horizon)*q);
+  const q=pixel*(split.active&&split.seats>2&&!shotPose?.5:1),across=W+wide*2,w=round(across*q),h=round((H-horizon)*q);
   if(art.width!==w||art.height!==h){art.width=w;art.height=h}
   gl.viewport(0,0,w,h);
   gl.uniform3f(u.size,across,H-horizon,wide);gl.uniform2f(u.rise,eyeLine,span);gl.uniform2f(u.eye,cx,cy);gl.uniform2f(u.dir,cos(a),sin(a));
@@ -3236,11 +3236,11 @@ function worldView(){
  box(u-18,v-6,5,8,red);box(u+12,v+1,4,2,ink);
  for(let i=0;i<11;i++){box(u-i,v-i,6,2,white);box(u-i,v+i,6,2,'#c4eafa')}
  }
- const painted=lens.draw(cx,cy,a),fast=split.active||isTV&&prefs.fastRoad;
+ const painted=lens.draw(cx,cy,a),fast=split.active&&!shotPose||isTV&&prefs.fastRoad,slim=split.active&&split.seats<3&&!shotPose;
  if(!painted&&ground&&(!gridFrame||gridFrame.x!==cx||gridFrame.y!==cy||gridFrame.a!==a)){
  const buffer=fast?fastData:pix,width=fast?400:W,height=fast?159:H-horizon;
  // Only the central columns land in a split viewport.
- const stride=W/width,skip=split.active?76:0;
+ const stride=W/width,skip=slim?76:0;
  let j=0;
  for(let row=1;row<=height;row++){
  let y=row*(H-horizon)/height;
@@ -3270,7 +3270,7 @@ function worldView(){
  let list=[];queueMicrotask(()=>viewedAt=t);
  function push(p,o,h){
  let x=p.x-cx,y=p.y-cy,z=x*dx+y*dy,l=y*dx-x*dy;
- if(z<12||z>810||abs(l)>z*(split.active?.73:(326+wide)/F)+h)return;
+ if(z<12||z>810||abs(l)>z*(slim?.73:(326+wide)/F)+h)return;
  let k=F/z;list.push({o,k,x:320+k*l,y:horizon+eyeLine*k,h})
  }
  queueShows(push);
@@ -3328,7 +3328,7 @@ function worldView(){
 function rank(driver=me){
  return 1+cars.filter(c=>!c.retired&&c!==driver&&(driver.done?
    c.done&&c.finishTime<driver.finishTime:c.done||c.s>driver.s||
-   split.active&&c.s===driver.s&&c.player===1&&driver.player===2)).length
+   split.active&&c.s===driver.s&&c.player&&c.player<driver.player)).length
 }
 // Race display. Cut corners, slanted light and outlined lettering carry over
 // from the menus, so a race reads as the same game.
@@ -3578,7 +3578,7 @@ function overlay(){
  }
  panel(126,53,388,254,ink,aqua);
  pauseSummary();text(powers[me.item??special(pick)][0],320,122,12,aqua);text(powers[me.item??special(pick)][1],320,144,10);button(213,162,214,33,'RESUME',pause);radioButton()
- button(155,249,154,38,'RETRY',start);button(331,249,154,38,'CIRCUITS',()=>{state='courses';keys={};fingers={}},aqua)
+ button(155,249,154,38,gameMode==='cup'?'RESTART CUP':'RETRY',()=>gameMode==='cup'?cup.begin(cup.which):start());button(331,249,154,38,gameMode==='cup'?'CUPS':'CIRCUITS',()=>go(gameMode==='cup'?'cups':'courses'),aqua)
 }
 function action(code){
  if(state==="lan")return wifi.key(code);
@@ -4407,7 +4407,7 @@ function bowl(cx,cy,dx,dy){
  // Intersect each view ray with the ellipse around the pitch. The northern
  // scoreboard and southern stand stay fixed as the camera follows the kart.
  let x=(cx-1024)/690,y=(cy-1024)/916;
- const crop=split.active?126:0;
+ const crop=split.active&&split.seats<3&&!shotPose?126:0;
  for(let i=crop-wide;i<W-crop+wide;i+=2){
  let u=(i-320)/F,v=(dx-dy*u)/690,w=(dy+dx*u)/916;
  let a=v*v+w*w,b=x*v+y*w,dist=(-b+Math.sqrt(b*b-a*(x*x+y*y-1)))/a;
@@ -4660,7 +4660,7 @@ function pickRaceSongs(){
  sprint=radio[(visit*2+1)%3];
  dial=-1
 }
-function raceSong(){return dial>=0?dial:(me?.lap>=wifi.laps()-1||split.active&&cars[1]?.lap>=2)?sprint:opener}
+function raceSong(){return dial>=0?dial:(me?.lap>=wifi.laps()-1||split.active&&cars.some(c=>c.player&&c.lap>=2))?sprint:opener}
 function sceneSong(){
  switch(state){
  case 'pause':case 'race':return raceSong();
@@ -6726,7 +6726,7 @@ function propLight(o,x,y,k,w,h){
 const litFrames=new Map();let celPixels=0;
 function litSprite(id,yaw,pose,detail=2){
  let view=mod(round(yaw*48/tau),48)/2,side=night?0:Math.sign(lightSide),warm=round(setting*10);
- const finish=(id===pick||split.active&&id===split.picks[1])?finishFor(id):0;
+ const finish=id===pick||split.has(id)?finishFor(id):0;
  let key=[id,variant(id),workshop.config(id)?.join(''),finish,view,pose,side,warm,night,course===14,detail,cheats.on(0)].join('/');
  let a=litFrames.get(key);
  if(!a){
@@ -6800,7 +6800,7 @@ function floodlights(p){
  for(let x=3;x<4096;x+=19)if(x<605||x>1440)glow(p,x,103+rand(41),7,6,'#ffdb92',.38);
  p.restore()
 }
-function nearDriver(s,r){return abs(gap(s,me.s))<r||split.active&&abs(gap(s,cars[1].s))<r}
+function nearDriver(s,r){return abs(gap(s,me.s))<r||split.active&&cars.some(c=>c.player&&abs(gap(s,c.s))<r)}
 // Each football cel is a shaded prolate ellipsoid. Spin around the transverse
 // axis so the nose tips toward the camera, then the opposite nose comes up.
 const gearFrames=new Map();
@@ -7343,7 +7343,7 @@ function resetHandling(c){
  c.marks=[];c.skidding=false;c.shifted=false;c.heading=tangent(c.s);c.velocity=c.heading;c.steerTime=0
 }
 function speedStep(c,dt,human,assist,brake,gas,off){
- const pace=split.active?(cars[0].s+cars[1].s)/2:me.s;
+ const pace=split.active?cars.reduce((n,o)=>o.player?n+o.s:n,0)/split.seats:me.s;
  let target=human?topSpeed*coinMultiplier(c):c.top*(topSpeed/177)+clamp((pace-c.s)*.018,-3,6);
  const gasAxis=wifi.remote(c)?0:human?padGas(c):0;
  if(human&&!auto&&!assist&&gasAxis>.08&&!pressed(0,c)&&(split.active||!down('ArrowUp','KeyW')))target*=.4+.6*gasAxis;
@@ -8106,7 +8106,7 @@ function fadeRange(x,lo,hi){
  return u*u*(3-2*u)
 }
 function raceWeather(){
- const distance=wifi.live?max(...cars.map(c=>c.s)):split.active?max(cars[0].s,cars[1].s):me.s;
+ const distance=wifi.live?max(...cars.map(c=>c.s)):split.active&&!shotPose?max(...cars.map(c=>c.player?c.s:0)):me.s;
  const p=clamp(distance/(wifi.laps()*L),0,1),w=weather;
  const showers=[0,2,3,7,12].includes(course);
  // The sky closes in before the shower. Wet tarmac takes longer to dry.
@@ -8704,8 +8704,8 @@ function pollPad(now){
  const live=Array.from(navigator.getGamepads()).filter(p=>p?.connected&&p.mapping==='standard');
  if(live.length||webPad!==null){
   webPad=live[0]?.index??null;
-  padsChanged(live[0]?.index??-1,live[1]?.index??-1);
-  for(const p of live.slice(0,2)){
+  padsChanged(...live.slice(0,4).map(p=>p.index));
+  for(const p of live.slice(0,4)){
    let bits=0;
    for(let i=0;i<16;i++)if(p.buttons[i]?.pressed)bits|=1<<i;
    padEvent(p.index,bits,p.axes[0]||0,p.axes[1]||0,p.buttons[7]?.value||0,p.buttons[6]?.value||0)
@@ -8743,7 +8743,7 @@ let helpFrom='home';
 function openPadHelp(){helpFrom=state;go('padHelp')}
 pages.padHelp=()=>{
  screenHead('CONTROLLER','DUALSHOCK 4    /    BUTTON GUIDE');
- text(split.available?'2 PADS CONNECTED':'Connect two pads for 2 Player',611,21,10,split.available?cyan:white,'right',false,189);
+ text(split.joined>1?split.joined+' PADS CONNECTED':'Connect two, three or four pads for Split Screen',611,21,10,split.joined>1?cyan:white,'right',false,189);
  const rows=[['Left stick / D-pad','Steer or move through menus'],['Cross  /  R2','Confirm with Cross. Hold either to accelerate.'],['L2','Brake'],['R1','Hop or hold through a turn to drift'],['Square','Use held item'],['Triangle','Reset on track or open Garage'],['Options / Circle','Pause, resume or go back with Circle'],['L1 / R1','Change circuit page']];
  for(let [i,[label,action]] of rows.entries()){
  let y=73+i*27;
@@ -10128,7 +10128,7 @@ function trackCard(i,x){
 }
 function courseMenu(){
  const page=floor(course/3);
- screenHead('CIRCUIT SELECT',split.active?'P1 PICKS    /    '+split.picks.map(i=>names[i].toUpperCase()).join('   vs   '):(gameMode==='trial'?'TIME TRIAL':'QUICK RACE')+'    /    '+names[pick].toUpperCase());
+ screenHead('CIRCUIT SELECT',split.active?'P1 PICKS    /    '+split.picks.slice(0,split.seats).map(i=>names[i].toUpperCase()).join('   vs   '):(gameMode==='trial'?'TIME TRIAL':'QUICK RACE')+'    /    '+names[pick].toUpperCase());
  button(419,12,71,28,'< PREV',()=>turnPage(-1),aqua);
  text((page+1)+'  /  '+(circuitCount()>15?6:5),518,20,11,white);
  button(547,12,71,28,'NEXT >',()=>turnPage(1),aqua);
@@ -10230,41 +10230,44 @@ function familyScreen(){
 // Two local controllers, one race simulation. Device IDs stay with their
 // seats, including when the first pad drops out and gets a new Bluetooth ID.
 const split=(()=>{
- const blank=()=>({mask:0,x:0,y:0,gas:0,brake:0,dir:0,repeatAt:0});
- const ids=[-1,-1],inputs=[blank(),blank()],picks=[6,1],locked=[false,false];
- const color=seat=>seat===1?'#ffcc4d':'#69eeff';
- const available=()=>ids.every(id=>id>=0);
- let active=false;
- function reset(){
-  inputs[0]=blank();inputs[1]=blank()
- }
- function changed(a,b){
-  if(a===ids[0]&&b===ids[1])return;
-  const live=[...new Set([a,b].filter(i=>i>=0))];
-  if(ids.filter(i=>i>=0).length===live.length&&live.every(i=>ids.includes(i)))return;
-  const before=available();
-  const next=ids.map(id=>live.includes(id)?id:-1);
+ const seatsMax=4,blank=()=>({mask:0,x:0,y:0,gas:0,brake:0,dir:0,repeatAt:0});
+ const ids=Array(seatsMax).fill(-1),inputs=ids.map(blank),picks=[6,1,11,15],locked=ids.map(()=>false);
+ const color=seat=>['#69eeff','#ffcc4d','#ff93c4','#9bf089'][seat-1]||white;
+ const joined=()=>ids.filter(id=>id>=0).length;
+ let active=false,seats=2;
+ // Before the race every connected pad counts. Afterwards, the seats in play.
+ const available=()=>active&&state!=='versus'?ids.slice(0,seats).every(id=>id>=0):ids[0]>=0&&ids[1]>=0;
+ function reset(){for(let i=0;i<seatsMax;i++)inputs[i]=blank()}
+ function changed(...found){
+  const live=[...new Set(found.filter(i=>i>=0))].slice(0,seatsMax);
+  if(joined()===live.length&&live.every(i=>ids.includes(i)))return;
+  const before=available(),next=ids.map(id=>live.includes(id)?id:-1);
   for(const id of live)if(!next.includes(id))next[next.indexOf(-1)]=id;
-  if(!active&&next[0]<0)next.reverse();
-  if(state==='race'&&(active||ids[0]>=0&&next[0]!==ids[0]))pause();
-  for(let i=0;i<2;i++){
+  if(!active||state==='versus'){
+   // Close any gap, so the pads in hand are always players one, two, three...
+   const kept=next.filter(id=>id>=0);next.fill(-1);kept.forEach((id,i)=>next[i]=id)
+  }
+  if(state==='race'&&(active?next.slice(0,seats).some((id,i)=>id!==ids[i]):ids[0]>=0&&next[0]!==ids[0]))pause();
+  if(state==='battle'&&next.slice(0,active?seats:1).some((id,i)=>id!==ids[i]))battle.hold();
+  for(let i=0;i<seatsMax;i++){
    if(ids[i]===next[i])continue;
-   ids[i]=next[i];inputs[i]=blank();
+   ids[i]=next[i];inputs[i]=blank();if(state==='versus')locked[i]=false;
    if(!i)padMask=padX=padY=trigger=brakeTrigger=navDirection=0
   }
-  if(!live.length&&!active){
-   padReset();padMode=isTV
-  }
-  if(before!==available()&&(active||state==='home')){
+  if(!live.length&&!active){padReset();padMode=isTV}
+  if(before!==available()&&(active||state==='home'||state==='arcade')){
    buttons=[];focusPage='';navDirection=0;
    if(state==='home')padFocus=-1
   }
  }
  function open(){
-  if(!available())return go('home');
-  active=true;story=false;padMode=true;
-  if(picks[0]>=rosterSize())picks[0]=6;
-  if(picks[1]>=rosterSize()||picks[0]===picks[1])picks[1]=picks[0]===1?6:1;
+  if(ids[1]<0)return openPadHelp();
+  active=true;story=false;padMode=true;seats=min(seatsMax,joined());
+  const used=new Set();
+  for(let i=0;i<seatsMax;i++){
+   if(picks[i]>=rosterSize()||used.has(picks[i])){picks[i]=0;while(used.has(picks[i]))picks[i]++}
+   used.add(picks[i])
+  }
   selectDrivers()
  }
  function selectDrivers(){
@@ -10275,28 +10278,33 @@ const split=(()=>{
  function leave(){
   if(!active)return;
   active=false;locked.fill(false);
-  if(ids[0]<0&&ids[1]>=0){ids.reverse();inputs.reverse()}
+  const kept=ids.map((id,i)=>[id,inputs[i]]).filter(v=>v[0]>=0);
+  for(let i=0;i<seatsMax;i++){ids[i]=kept[i]?.[0]??-1;inputs[i]=kept[i]?.[1]||blank()}
   padMode=isTV||ids[0]>=0;
   padMask=inputs[0].mask;padX=padY=trigger=brakeTrigger=navDirection=0
  }
  function back(){
-  if(!available()||state==='versus')return go('home');
-  if(state==='courses')return selectDrivers();
-  if(state==='end')return go('courses');
+  if(!available()||state==='versus')return go('arcade');
+  if(state==='modes')return selectDrivers();
+  if(['courses','cups','arenas'].includes(state))return go('modes');
+  if(state==='battle')return battle.back();
+  if(state==='standings'||state==='podium')return pageKey('Escape');
+  if(state==='replay')return replay.close();
+  if(state==='end')return go(gameMode==='cup'?'cups':'courses');
   pause()
  }
  function move(i,dir){
-  if(locked[i])return;
-  const cols=driverCols(),n=rosterSize(),v=picks[i];
+  if(locked[i]||ids[i]<0)return;
+  const cols=grid().cols,n=rosterSize(),v=picks[i];
   if(dir>=14)picks[i]=mod(v+(dir===15?1:-1),n);
   else{
    const col=v%cols,rows=1+floor((n-1-col)/cols);
    picks[i]=col+cols*mod(floor(v/cols)+(dir===13?1:-1),rows)
   }
-  menuTick(i?1.14:.95)
+  menuTick([.95,1.14,1.05,1.24][i])
  }
  function repeat(now){
-  for(let i=0;i<2;i++){
+  for(let i=0;i<seatsMax;i++){
    const p=inputs[i];
    let dir=[12,13,14,15].find(n=>p.mask&(1<<n))||0;
    if(!dir&&max(abs(p.x),abs(p.y))>.55)dir=abs(p.x)>abs(p.y)?(p.x<0?14:15):(p.y<0?12:13);
@@ -10306,20 +10314,24 @@ const split=(()=>{
    p.dir=dir
   }
  }
+ const taken=i=>picks.some((v,j)=>j!==i&&locked[j]&&v===picks[i]);
+ function begin(){
+  // Anyone still undecided sits this one out. Ready players move up.
+  const order=ids.map((_,i)=>i).sort((a,b)=>locked[b]-locked[a]||a-b);
+  for(const list of [ids,inputs,picks,locked]){const copy=order.map(i=>list[i]);copy.forEach((v,i)=>list[i]=v)}
+  seats=locked.filter(Boolean).length;
+  pick=picks[0];padMask=inputs[0].mask;padX=padY=0;navDirection=0;go('modes')
+ }
  function ready(i){
   if(locked[i])return;
-  if(locked[1-i]&&picks[0]===picks[1]){tone(145,.14,'triangle',.08);return}
-  locked[i]=true;
-  menuConfirm(i?1.15:.92);
-  if(locked[0]&&locked[1]){
-   pick=picks[0];padMask=inputs[0].mask;
-   navDirection=0;go('courses')
-  }
+  if(taken(i)){tone(145,.14,'triangle',.08);return}
+  locked[i]=true;menuConfirm([.92,1.15,1.02,1.28][i]);
+  if(ids.every((id,j)=>id<0||locked[j]))begin()
  }
  function event(id,mask,x,y,gas,brake){
   if(id<0){
    if(!active)padInput(mask,x,y,gas,brake);
-   else if(!available()&&mask&2)go('home');
+   else if(!available()&&mask&2)go('arcade');
    return
   }
   const i=ids.indexOf(id);
@@ -10331,7 +10343,7 @@ const split=(()=>{
    return
   }
   if(!available()){
-   if(edges&2)go('home');
+   if(edges&2)go('arcade');
    return
   }
   if(state==='versus'){
@@ -10339,11 +10351,14 @@ const split=(()=>{
    repeat(performance.now());
    if(edges&2){
     if(locked[i])locked[i]=false;
-    else if(!i)go('home')
+    else if(!i)go('arcade')
    }else if(edges&1)ready(i);
+   else if(edges&512&&locked.filter(Boolean).length>1)begin();
    return
   }
+  if(state==='battle'){battle.pad(i,edges);if(!i){padMask=mask;padX=x;padY=y}return}
   if(state==='race'||(state==='pause'&&(edges&514))){
+   if(i>=seats)return;
    if(!i){padMask=mask;padX=padY=0}
    if(edges&514){pause();return}
    if(edges&4&&count<=0)use(cars[i]);
@@ -10354,65 +10369,104 @@ const split=(()=>{
   // The first seat navigates circuit selection, pause and rematch.
   if(!i)padInput(mask,x,y,gas,brake)
  }
- function playerCard(i){
-  const id=picks[i],col=color(i+1),x=i?456:20,y=68,w=164,h=227;
-  const p=cutPanel(x,y,w,h,10),cx=x+w/2,ability=special(id);
-  const taken=locked[1-i]&&picks[0]===picks[1];
+ // ------------------------------------------------------- driver select
+ const grid=()=>{
+  const n=rosterSize();
+  if(joined()<3){const cols=driverCols(),big=cols===6;return {cols,x:320-cols*(big?21.5:29.5)+2.5,y:70,dx:big?43:59,dy:big?77:58,w:big?38:54,h:big?69:53}}
+  const cols=n>16?9:8;return {cols,x:20,y:66,dx:600/cols,dy:55,w:600/cols-5,h:50}
+ };
+ function playerCard(i,x,y,w,h){
+  const small=h<180,id=picks[i],col=color(i+1),here=ids[i]>=0,p=cutPanel(x,y,w,h,10),cx=x+w/2,ability=special(id),clash=here&&taken(i),art=small?h-52:147;
   g.save();g.clip(p);
-  postcard([9,2,13,12,4,8,0,6,5,10,14,11,3,7,13,9,8,15][id],x,y,w,147);
-  wash(g,x,y,w,147,['#081025ba','#10285600','#0e1a35eb']);
-  glow(g,cx,173,86,58,paint[id],.5);
-  glow(g,cx,191,72,16,'#071126',1);
-  drawDriver(id,(i?-1:1)*(2.56+.38*sin(t*.93+i*.4)),POSE.idle,cx,203,117);
-  wash(g,x,201,w,94,['#172e52','#0c162f','#070f23']);
-  box(x,y,w,23,col);slashes(x+w-14,y,23,'#11265448',3);
-  text('PLAYER '+(i+1),cx,74,12,navy);
-  line(x,201,x+w,201,col,1.5);
-  lettering(names[id].toUpperCase(),cx,217,21,white,146);
-  icon(ability,x+20,245,27);
-  text(powers[ability][0],x+39,239,10.5,col,'left',false,117);
-  const tag=locked[i]?'READY!':taken?'TAKEN':'CROSS  /  READY';
-  box(x,266,w,29,locked[i]?col:'#152d51');
-  text(tag,cx,274,12,locked[i]?navy:taken?red:white);
-  g.restore();frameEdge(p,false,col);streak(cx+43*sin(t*2),y,28)
+  if(!here){
+   wash(g,x,y,w,h,['#172a55','#0b1535']);slashes(x+w-8,y,h,'#ffffff08',5);
+   box(x,y,w,small?17:23,'#33467a');text('PLAYER '+(i+1),cx,y+(small?4:6),small?10:12,'#c4d3f5');
+   titleScene.glyph('controller',cx,y+h*.48,'#7187bb',small?1.5:2.2);text('Connect a pad to join',cx,y+h-26,small?9.4:11,'#9fb4e0','center',false,w-12);
+   g.restore();frameEdge(p,false,'#44578c');return
+  }
+  postcard([9,2,13,12,4,8,0,6,5,10,14,11,3,7,13,9,8,15][id],x,y,w,art);
+  wash(g,x,y,w,art,['#081025ba','#10285600','#0e1a35eb']);
+  const floorY=y+art-(small?8:12);
+  glow(g,cx,floorY-28,small?64:86,small?40:58,paint[id],.5);
+  glow(g,cx,floorY-6,small?52:72,small?11:16,'#071126',1);
+  drawDriver(id,(i%2?-1:1)*(2.56+.38*sin(t*.93+i*.4)),locked[i]?POSE.cheer??POSE.idle:POSE.idle,cx,floorY,small?92:117);
+  wash(g,x,y+art-14,w,h-art+14,['#172e52','#0c162f','#070f23']);
+  const bar=small?17:23;box(x,y,w,bar,col);slashes(x+w-14,y,bar,'#11265448',3);
+  text(small?'P'+(i+1):'PLAYER '+(i+1),cx,y+(small?4:6),small?10:12,navy);
+  line(x,y+art-14,x+w,y+art-14,col,1.5);
+  if(small){
+   lettering(names[id].toUpperCase(),cx,y+h-39,16,white,w-16);text(powers[ability][0],cx,y+h-30,8.8,col,'center',false,w-14)
+  }else{
+   lettering(names[id].toUpperCase(),cx,217,21,white,146);icon(ability,x+20,245,27);
+   text(powers[ability][0],x+39,239,10.5,col,'left',false,117)
+  }
+  const foot=small?18:29,tag=locked[i]?'READY!':clash?'TAKEN':'CROSS  /  READY';
+  box(x,y+h-foot,w,foot,locked[i]?col:'#152d51');
+  text(tag,cx,y+h-foot+(small?4.6:8),small?9.6:12,locked[i]?navy:clash?red:white);
+  g.restore();frameEdge(p,locked[i],col);streak(cx+43*sin(t*2+i),y,28)
  }
  function drivers(){
-  screenHead('2 PLAYER','CHOOSE YOUR DRIVERS');
-  text('P1   /   LEFT',498,22,10.5,color(1));text('P2   /   RIGHT',585,22,10.5,color(2));
-  const cols=driverCols(),n=rosterSize(),wide=cols===6;
-  const cell=wide?43:59,w=cell-5,h=wide?69:53;
-  for(let id=0;id<n;id++){
-   const x=320+(id%cols-cols/2)*cell+2.5,y=70+floor(id/cols)*(wide?77:58);
-   const p=cutPanel(x,y,w,h,5),focus=picks.indexOf(id);
+  const n=joined(),some=locked.filter(Boolean).length;
+  screenHead('SPLIT SCREEN',n+' PLAYERS    /    CHOOSE YOUR DRIVERS');
+  const q=grid(),big=n<3;
+  for(let id=0;id<rosterSize();id++){
+   const x=q.x+id%q.cols*q.dx,y=q.y+floor(id/q.cols)*q.dy,{w,h}=q;
+   const p=cutPanel(x,y,w,h,5),who=picks.map((v,i)=>v===id&&ids[i]>=0?i:-1).filter(i=>i>=0);
    g.save();g.clip(p);wash(g,x,y,w,h,[paint[id],'#142742']);
    const d=min(h+1,w+4);
    g.drawImage(driverFace(id),x+(w-d)/2,y+(h-d)/2+2,d,d);
-   g.restore();frameEdge(p,false,focus<0?'#547097':color(focus+1));
-   for(let i=0;i<2;i++)if(picks[i]===id){
+   g.restore();frameEdge(p,false,who.length?color(who[0]+1):'#547097');
+   who.forEach(i=>{
     const col=color(i+1);
     g.save();g.lineWidth=2.5;g.strokeStyle=col;g.stroke(p);g.restore();
-    const tx=i?x+w-20:x,ty=i?y+h-15:y;
+    const tx=i%2?x+w-20:x,ty=i>1||big&&i?y+h-15:y;
     box(tx,ty,20,15,col);text('P'+(i+1),tx+10,ty+3,9,navy)
-   }
+   })
   }
-  playerCard(0);playerCard(1);
-  text('Stick or D-pad to choose     /     Cross to lock in     /     Circle to go back',320,310,11.5,white);
-  text('Both ready?  Player 1 picks the circuit.',320,333,10.5,cyan)
+  if(big){playerCard(0,20,68,164,227);playerCard(1,456,68,164,227)}
+  else for(let i=0;i<4;i++)playerCard(i,20+i*151.5,180,145.5,126);
+  text('Stick or D-pad to choose     /     Cross to lock in     /     Circle to go back',320,big?310:317,big?11.5:10.4,white);
+  text(some>1&&some<n?'OPTIONS  /  START WITH '+some:'Up to four pads. Everyone ready? Player 1 picks what to play.',320,big?333:334,10.5,some>1&&some<n?gold:cyan)
+ }
+ // ------------------------------------------------------- what to play
+ let choice=0;
+ const modes=[
+  {mode:'quick',name:'RACE',line:'You against the family',icon:'race',col:'#6defff',next:'courses',card:7},
+  {mode:'cup',name:'GRAND PRIX',line:'Three races, one trophy',icon:'cup',col:'#ffd35a',next:'cups',card:14},
+  {mode:'battle',name:'BATTLE',line:'Last balloon standing',icon:'balloon',col:'#ff7f6e',next:'arenas',card:12}
+ ];
+ function modePage(){
+  const a=arcade.age();screenHead('PICK A MODE',seats+' PLAYERS');
+  modes.forEach((m,i)=>{
+   const w=190,h=206,x=22+i*203,y=70+(1-arcade.ease((a-.07*i)/.34))*30,lit=padFocus===i,p=cutPanel(x,y,w,h,14);
+   g.save();g.globalAlpha=arcade.ease((a-.07*i)/.24);g.save();g.clip(p);postcard(m.card,x,y,w,h-46);wash(g,x,y,w,h-46,['#0a153a55','#0a153a11','#0a1230dd']);
+   const people=picks.slice(0,seats);
+   if(i===0)people.forEach((id,j)=>drawDriver(id,2.5+.25*sin(t+j),POSE.idle,x+w/2+(j-(seats-1)/2)*(seats>2?38:62),y+h-58+(j%2)*6,seats>2?62:82));
+   else if(i===1){trophyCup(3,x+w/2,y+h-52,108,cups[0].emblem,t);people.forEach((id,j)=>g.drawImage(driverFace(id),x+12+j*(w-54)/max(1,seats-1),y+16,30,30))}
+   else people.forEach((id,j)=>{const px=x+w/2+(j-(seats-1)/2)*(seats>2?38:62),py=y+h-58+(j%2)*6;for(let b=0;b<3;b++)partyBalloon(px+(b-1)*8,py-(seats>2?52:70)-(b===1?6:0),.8,color(j+1),(b-1)*.25+.1*sin(t*2+j),1);drawDriver(id,2.5+.25*sin(t+j),POSE.idle,px,py,seats>2?62:82)});
+   wash(g,x,y+h-46,w,46,lit?[white,m.col]:['#20407b','#0f2049']);g.fillStyle=m.col;g.fillRect(x,y+h-46,w,2.6);
+   titleScene.glyph(m.icon,x+24,y+h-22,lit?navy:m.col,1.15);lettering(m.name,x+44,y+h-28,20,lit?navy:white,w-52,'left');text(m.line,x+45,y+h-17,10,lit?'#1d3560':'#bcd8ff','left',false,w-52);
+   g.restore();frameEdge(p,lit,m.col);g.restore();
+   buttons.push({x,y:70,w,h,fn(){choice=i;gameMode=m.mode;if(m.mode==='quick')choose(course);go(m.next)}})
+  });
+  button(18,300,124,38,'< DRIVERS',selectDrivers,white);
+  text('Computer karts fill the empty places.',392,315,11,cyan)
  }
  function missing(){
-  screenHead('2 PLAYER','CONTROLLER DISCONNECTED');
-  const message=ids.every(id=>id<0)?'RECONNECT BOTH PADS':'RECONNECT PLAYER '+(ids[0]<0?1:2);
+  screenHead(seats+' PLAYER','CONTROLLER DISCONNECTED');
+  const gone=ids.slice(0,seats).findIndex(id=>id<0),message=ids.every(id=>id<0)?'RECONNECT THE PADS':'RECONNECT PLAYER '+(gone+1);
   panel(89,99,462,153,'#0a1735ee',cyan);
   lettering(message,320,143,28,white,416);
-  text(state==='pause'?'Race paused. Your karts are right where you left them.':'Your selections are saved for this race.',320,174,12,cyan);
-  text('Circle or TV Back to return home',320,211,11,gold)
+  text(['pause','battle'].includes(state)?'Paused. Your karts are right where you left them.':'Your selections are saved for this race.',320,174,12,cyan);
+  text('Circle or TV Back to return to Arcade',320,211,11,gold)
  }
  function marker(c,x,y,k){
-  if(k<.62||x<140||x>500)return;
+  if(k<.62||seats<3&&(x<140||x>500))return;
   const col=color(c.player),top=y-22*k-16;
   panel(x-12,top,24,15,navy,col);
   text('P'+c.player,x,top+3,9,col)
  }
+ // ------------------------------------------------------- race displays
  function hudFor(c){
   const col=color(c.player),r=c.run;
   if(r.flash>0){g.globalAlpha=r.flash;box(0,0,320,H,red);g.globalAlpha=1}
@@ -10447,34 +10501,70 @@ const split=(()=>{
   }else{warnings(160);announce(160,64,.74)}
   driftMeter(160,290,112)
  }
- function finished(c){
-  const col=color(c.player);
-  postcard(course,0,0,320,H);
-  wash(g,0,0,320,H,['#050f29ad','#0b153979','#030e25ef']);
-  check(0,0,32,10);check(0,340,32,10);
-  headline('P'+c.player+'   /   FINISHED',160,65,27,col);
-  drawDriver(c.id,2.58+.24*sin(t*1.8),POSE.idle,160,227,155);
-  headline(ordinal(rank(c))+'     '+time(c.finishTime),160,254,25,white);
-  text('Waiting for Player '+(3-c.player),160,292,12,col,'center',true)
+ // A quarter of the screen: only what a glance needs, tucked in the corners.
+ function hudSmall(c){
+  const col=color(c.player),r=c.run,n=rank(c);
+  if(r.flash>0){g.globalAlpha=r.flash;box(0,0,320,180,red);g.globalAlpha=1}
+  g.save();g.translate(160,90);g.scale(.62,.62);g.translate(-320,-138);speedLines(320,138,.8);g.restore();
+  wash(g,0,0,320,34,['#07102b88','#07102b00']);
+  const p=cutPanel(5,5,48,25,6);g.save();g.clip(p);box(5,5,48,25,'#0d1b3f');box(5,5,17,25,col);g.restore();frameEdge(p,false,col);
+  text('P'+c.player,13.5,13,8.6,navy);signal(ordinal(n),38,17.6,16,...placeColours(n));
+  slab(58,5,44,15,col,4,.85);text('LAP '+min(c.lap+1,3)+'/3',80,9.2,8.4,white);
+  g.drawImage(coinFace(0),106,6,13,13);text(r.total,122,8.8,9,gold,'left');
+  if(c.hold)itemWindow(160,21,13);
+  const duration=c.magnet||c.guard||c.sun;
+  if(duration||c.boost)text(duration?(c.magnet?'MAGNET':c.sun?'SUN':'GUARD')+' '+Math.ceil(duration):'TURBO',314,9,9,duration?col:'#8dfff0','right');
+  if(count>0||clock<.8){
+   g.save();g.translate(160,92);g.scale(.52,.52);g.translate(-320,-180);gridLights();g.restore()
+  }else{g.save();g.translate(0,-22);g.scale(1,.8);warnings(160);g.restore();announce(160,48,.62)}
+  g.save();g.translate(160,162);g.scale(.72,.72);driftMeter(0,0,112);g.restore()
  }
- function draw(){
-  // Physics, items and effects advance once in update(). Only the camera
-  // and view-dependent drawing change between these two clipped passes.
-  const primary=me;
-  for(let i=0;i<2;i++){
+ function finished(c,h){
+  const col=color(c.player),q=h/H;
+  postcard(course,0,0,320,h);
+  wash(g,0,0,320,h,['#050f29ad','#0b153979','#030e25ef']);
+  check(0,0,32,10);check(0,h-20,32,10);
+  headline('P'+c.player+'   /   FINISHED',160,h>200?65:34,h>200?27:20,col);
+  drawDriver(c.id,2.58+.24*sin(t*1.8),POSE.idle,160,h>200?227:122,h>200?155:80);
+  headline(ordinal(rank(c))+'     '+time(c.finishTime),160,h>200?254:137,h>200?25:18,white);
+  if(h>200)text('Waiting for Player '+(3-c.player),160,292,12,col,'center',true)
+ }
+ // The spare quarter carries the running order and the whole circuit.
+ function board(){
+  const order=cars.slice().sort((a,b)=>rank(a)-rank(b)),p=cutPanel(6,6,308,168,10);
+  box(0,0,320,180,'#081131');g.save();g.clip(p);postcard(course,6,6,308,168);wash(g,6,6,308,168,['#0a1740dd','#0a1330f0']);
+  lettering(routes[course].name,16,21,15,gold,130,'left');text(time(clock),304,16,11,white,'right');
+  const r=routePath(routes[course],90,104,134,128);
+  mapStroke(r.line,[[navy,8],['#6fb8ff',4],['#eaf6ff',1.6]]);
+  for(const c of order.slice().reverse()){const [x,y]=r.project(pos(c.s,c.x)),big=c.player?5:3;oval(x,y,big+1.2,big+1.2,navy);oval(x,y,big,big,c.player?color(c.player):paint[c.id]);if(c.player)text(c.player,x,y-3,6.4,navy)}
+  order.forEach((c,i)=>{const y=32+i*17;box(176,y,130,15,c.player?color(c.player):i%2?'#16295a':'#1c3368');text(i+1,187,y+3.6,9,c.player?navy:'#9fc0f0');g.drawImage(driverFace(c.id),196,y-.5,16,16);text(names[c.id].toUpperCase(),217,y+3.6,9,c.player?navy:white,'left',false,58);if(c.player)text('P'+c.player,300,y+3.6,9,navy,'right')});
+  g.restore();frameEdge(p,false,'#6fa8e8')
+ }
+ // Runs one clipped pass per seat. draw(i,h) paints a 320-wide view.
+ function views(paintView,spare){
+  const quad=seats>2;
+  for(let i=0;i<(quad?4:2);i++){
    g.save();
    try{
-    me=cars[i];
-    g.translate(i*320,0);g.beginPath();g.rect(0,0,320,H);g.clip();
-    if(me.done){finished(me);continue}
-    g.save();
-    g.translate(160,179);g.scale(.84,.84);g.translate(-320,-180);
-    world();
-    g.restore();
-    hudFor(me)
-   }finally{g.restore();me=primary}
+    g.translate(i%2*320,quad?floor(i/2)*180:0);g.beginPath();g.rect(0,0,320,quad?180:H);g.clip();
+    if(i<seats)paintView(i,quad?180:H);else spare()
+   }finally{g.restore()}
   }
-  box(318,0,4,H,'#070f24');box(318,0,1,H,color(1));box(321,0,1,H,color(2))
+  if(quad){
+   box(318,0,4,H,'#070f24');box(0,178,W,4,'#070f24');
+   for(let i=0;i<seats;i++){const x=i%2*320,y=floor(i/2)*180;box(x+(i%2?1:0),y+(i>1?1:178),319,1,color(i+1));box(i%2?321:318,y,1,180,color(i+1))}
+  }else{box(318,0,4,H,'#070f24');box(318,0,1,H,color(1));box(321,0,1,H,color(2))}
+ }
+ const lensFit=()=>{if(seats>2){g.translate(160,90);g.scale(.5,.5)}else{g.translate(160,179);g.scale(.84,.84)}g.translate(-320,-180)};
+ function draw(){
+  // Physics, items and effects advance once in update(). Only the camera
+  // and view-dependent drawing change between these clipped passes.
+  const primary=me;
+  try{views((i,h)=>{
+   me=cars[i];if(me.done){finished(me,h);return}
+   g.save();lensFit();world();g.restore();
+   seats>2?hudSmall(me):hudFor(me)
+  },board)}finally{me=primary}
  }
  function scoreCard(c,ended,win){
   const x=c.player===1?24:327,y=72,w=289,h=182;
@@ -10495,28 +10585,39 @@ const split=(()=>{
   text(ended?'BEST LAP    '+time(bestLap):c.hold?'SQUARE   /   '+powers[c.item][0]:'R1   /   DRIFT',x+w/2,234,10.5,white);
   g.restore();frameEdge(p,false,col)
  }
+ function smallScore(c,i,ended,win){
+  const w=(592-(seats-1)*8)/seats,x=24+i*(w+8),y=72,h=182,col=color(c.player),p=cutPanel(x,y,w,h,10),cx=x+w/2;
+  g.save();g.clip(p);postcard(course,x,y,w,h);wash(g,x,y,w,h,['#0e153fcb','#06102a82','#050d25fc']);
+  box(x,y,w,21,col);text('P'+c.player+'   '+names[c.id].toUpperCase(),cx,y+5.4,11,navy,'center',false,w-10);
+  glow(g,cx,y+96,60,40,paint[c.id],.6);drawDriver(c.id,(i%2?-1:1)*(2.46+sin(t*.86)*.28),POSE.idle,cx,y+122,92);
+  const n=rank(c);signal(ordinal(n),cx,y+42,25,...placeColours(n));if(ended&&win)trophyCup(3,x+w-18,y+56,28,24,t);
+  box(x,y+128,w,54,'#09152cdd');text(c.done?time(c.finishTime):'LAP '+(c.lap+1)+' / 3',cx,y+134,13,white);
+  text(c.run.total+' COINS   /   '+c.run.stats.drifts+' TURBOS',cx,y+152,9,col,'center',false,w-10);text(ended?'BEST LAP '+time(min(...c.run.laps.map((v,j)=>v-(c.run.laps[j-1]||0)))):coinBonus(c)+' TOP SPEED',cx,y+166,9,white,'center',false,w-10);
+  g.restore();frameEdge(p,ended&&win,col)
+ }
  function overlay(){
-  const ended=state==='end';
-  screenHead(ended?'RACE RESULTS':'PAUSED','2 PLAYER    /    '+routes[course].name);
-  const diff=ended?cars[0].finishTime-cars[1].finishTime:0;
-  scoreCard(cars[0],ended,diff<0);scoreCard(cars[1],ended,diff>0);
+  const ended=state==='end',team=cars.slice(0,seats),won=team.slice().sort((a,b)=>rank(a)-rank(b));
+  screenHead(ended?'RACE RESULTS':'PAUSED',seats+' PLAYER    /    '+routes[course].name);
+  if(seats===2){scoreCard(cars[0],ended,won[0]===cars[0]);scoreCard(cars[1],ended,won[0]===cars[1])}
+  else team.forEach((c,i)=>smallScore(c,i,ended,won[0]===c));
   if(ended){
-   const gap=abs(diff);
-   text(!gap?'DEAD HEAT':names[cars[diff<0?0:1].id]+' wins the duel by '+(gap<.001?'less than 0.001':gap.toFixed(3))+'s',320,267,12,white,'center',true);
+   const lead=abs(won[0].finishTime-won[1].finishTime);
+   text(!lead?'DEAD HEAT':names[won[0].id]+(seats>2?' takes it by ':' wins the duel by ')+(lead<.001?'less than 0.001':lead.toFixed(3))+'s',320,267,12,white,'center',true);
    confetti(t-finishAt)
-  }else text('Either player can press Options to resume',320,267,11.8,white);
-  const labels=ended?['REMATCH','CIRCUITS','DRIVERS','HOME']:['RESUME','RESTART','CIRCUITS','HOME'];
-  const actions=ended?[start,()=>go('courses'),selectDrivers,()=>go('home')]:[pause,start,()=>go('courses'),()=>go('home')];
+  }else text('Any player can press Options to resume',320,267,11.8,white);
+  const labels=ended?['REMATCH','CIRCUITS','REPLAY','MODES']:gameMode==='cup'?['RESUME','RESTART','CUPS','ARCADE']:['RESUME','RESTART','CIRCUITS','ARCADE'];
+  const actions=ended?[start,()=>go('courses'),()=>replay.open(),()=>go('modes')]:[pause,()=>gameMode==='cup'?cup.begin(cup.which):start(),()=>go(gameMode==='cup'?'cups':'courses'),()=>go('arcade')];
   for(let i=0;i<4;i++)button(24+i*150,292,141,38,labels[i],actions[i],i===0?gold:i===3?white:cyan);
   text('PLAYER 1   /   MENU CONTROLS',320,341,8.6,cyan)
  }
- return {get available(){return available()},get active(){return active},get count(){return 2},
+ return {get available(){return available()},get active(){return active},get count(){return active?seats:max(2,joined())},get seats(){return seats},get joined(){return joined()},
   inputs,picks,changed,reset,event,open,leave,selectDrivers,drivers,repeat,back,
-  missing,draw,marker,color,overlay}
+  missing,draw,views,lensFit,marker,color,overlay,modePage,get choice(){return choice},
+  has:id=>active&&picks.slice(0,seats).includes(id)}
 })();
-pages.versus=split.drivers;
+pages.versus=split.drivers;pages.modes=split.modePage;
 // These are also the entry points used by the offline Android TV WebView.
-function padsChanged(a,b){split.changed(a,b)}
+function padsChanged(...list){split.changed(...list)}
 function padEvent(id,mask,x=0,y=0,gas=0,brake=0){
  if((mask||abs(x)>.4||abs(y)>.4||gas>.2)&&demo.poke())return;
  split.event(id,mask,x,y,gas,brake)}
@@ -11378,7 +11479,7 @@ const arcade=(()=>{
   {name:'TIME TRIAL',line:'Chase the family ghosts',icon:'clock',col:'#b79bff',run(){open('trial')},tag:()=>trials.medals()+' / '+trials.total()+' MEDALS'},
   {name:'BATTLE',line:'Pop every other balloon',icon:'balloon',col:'#ff7d6e',run(){open('battle')},tag:()=>'4 ARENAS'},
   {name:'WI-FI RACE',line:'One room, up to 8 phones',icon:'wifi',col:'#f3a6ff',run(){gameMode='quick';if(wifi.available)wifi.open();else notice('Wi-Fi races need an internet connection.')},tag:()=>wifi.available?'ONLINE':'OFFLINE'},
-  {name:'SPLIT SCREEN',line:'Two to four controllers',icon:'duo',col:'#5ff0c4',run(){if(split.available)split.open();else openPadHelp()},tag:()=>split.available?split.count+' PADS READY':'CONNECT PADS'}
+  {name:'SPLIT SCREEN',line:'Two to four controllers',icon:'duo',col:'#5ff0c4',run(){split.open()},tag:()=>split.joined>1?split.joined+' PADS READY':'CONNECT PADS'}
  ];
  let noticeText='',noticeUntil=0;
  function notice(s){noticeText=s;noticeUntil=t+3.4;menuTick()}
@@ -11573,7 +11674,7 @@ const arcade=(()=>{
   }
   return true
  }
- const start0={arcade:()=>last,cups:()=>picked,modes:()=>0,trophies:()=>buttons.length-1,cheats:()=>0,arenas:()=>battle.arena,standings:()=>buttons.length-1,podium:()=>0};
+ const start0={arcade:()=>last,cups:()=>picked,modes:()=>split.choice,trophies:()=>buttons.length-1,cheats:()=>0,arenas:()=>battle.arena,standings:()=>buttons.length-1,podium:()=>0};
  return {key,award,cupMetal,allGold,trophies,ease,age,focused,screens,parents,bulbs,streaks,route,notice,pose,
   get saved(){return saved},focus:()=>start0[state]?.(),pickCup(i){picked=i},get cup(){return picked},
   get notice2(){return t<noticeUntil?noticeText:''}}
@@ -11704,7 +11805,7 @@ const cup=(()=>{
   if(round>1||t-at0<3||preparing===cups[which].courses[round+1]&&!bake)return;
   const here=course;course=cups[which].courses[round+1];try{prepareCircuit()}finally{course=here}
  }
- return {begin,grid,finished,standings,podiumScreen,prebake,next,key(code){if(code==='Escape')go('arcade')},
+ return {begin,grid,finished,standings,podiumScreen,prebake,next,get which(){return which},key(code){if(code==='Escape')go('arcade')},
   get round(){return round},get which(){return which},get rows(){return rows},
   set rows(v){rows=v},title:()=>cups[which].name+'   /   RACE '+(round+1)+' OF 3',
   // For the test rig: jump straight to a finished table.
