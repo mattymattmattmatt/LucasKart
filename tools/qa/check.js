@@ -67,6 +67,22 @@ const checks={
   });
   ok(seen.length>=7,'menus opened: '+seen);return errors
  },
+ async 'every kart effect draws'(b,s){
+  // Draw each kart state, for the player and a rival, and catch any script error.
+  const {page,errors}=await open(b,s,{context:small,query:'?road=classic'});await park(page);await page.evaluate(sim);
+  const r=await page.evaluate(()=>{
+   const bad=[],states={immune:{immune:1},guard:{guard:2},sun:{sun:2,immune:2},boost:{boost:1},spin:{spin:.6},air:{air:.4},trick:{air:.4,trick:.3,trickLen:.5,trickDir:1,tricked:true},
+    drift1:{slide:1,drift:.9},drift2:{slide:1,drift:1.7},drift3:{slide:-1,drift:2.39},draft:{draft:.9},roll:{hold:true,item:6,charges:1,rollT:.5}};
+   let n=0;
+   for(const c of [7,9])for(const k in states)for(const who of [0,1]){
+    qaGrid(c);cars[1].s=me.s+30;cars[1].x=10;cars[1].v=me.v=140;qaStep(.05);Object.assign(cars[who],states[k]);
+    try{buttons=[];world();hud();n++}catch(e){bad.push(k+'/'+who+': '+e.message)}
+   }
+   for(let id=0;id<17;id++){qaGrid(7);me.hold=true;me.item=id;me.charges=1;me.rollT=0;try{use(me);for(let i=0;i<20;i++){update(1/90);buttons=[];world();hud()}n++}catch(e){bad.push('item '+id+': '+e.message)}}
+   return {bad,n}
+  });
+  ok(!r.bad.length,r.bad.slice(0,6).join(' | '));eq(r.n,65,'states drawn');return errors
+ },
  async 'touch controls'(b,s){
   const {page,errors}=await open(b,s,{context:phone});
   await page.evaluate(()=>{story=false;choose(7);start();raceQuality.level=1});

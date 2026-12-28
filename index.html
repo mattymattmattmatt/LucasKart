@@ -2901,13 +2901,17 @@ function tyreShadow(yaw,lift){
  oval(u,y-.12,1.7+.42*abs(s),.45,'#100d1bc9')
  }
 }
-// Brief protection after a hit: a turning shimmer that thins as it runs out.
+// Brief protection after a hit: a soft glow, and two tapered arcs turning
+// round the player's own kart, fading as it runs out.
 function shimmer(c){
  const a=min(1,c.immune*1.6);
- g.save();g.lineCap='round';glow(g,0,-6.5,13,12,aqua,.16*a);
- for(let j=0;j<3;j++)for(let i=0;i<7;i++){
-  const u=t*2.6+j*tau/3+i*.13;g.beginPath();g.ellipse(0,-6.6,11,10.4,0,u,u+.14);
-  g.globalAlpha=a*(i+1)/8;g.strokeStyle=i>4?'#ffffff':aqua;g.lineWidth=.12+i*.055;g.stroke()
+ glow(g,0,-5.5,12,10,aqua,.2*a);if(c!==me)return;
+ g.save();g.globalAlpha=.8*a;g.fillStyle='#d8f7ff';
+ for(let j=0;j<2;j++){
+  const u=t*2.6+j*tau/2;g.beginPath();
+  for(let i=0;i<=12;i++){const q=u+i*.09;g.lineTo(cos(q)*11.2,-6.6+sin(q)*10.6)}
+  for(let i=12;i>=0;i--){const q=u+i*.09,r=1-.055*sin(i/24*tau);g.lineTo(cos(q)*11.2*r,-6.6+sin(q)*10.6*r)}
+  g.closePath();g.fill()
  }
  g.restore()
 }
