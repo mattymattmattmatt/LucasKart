@@ -1,0 +1,391 @@
+// Automated regression suite. Each check opens its own page.
+// usage: node tools/qa/check.js [name filter] [part] [parts]
+const {serve,open,pilot,chromium}=require('./lib');
+const only=process.argv[2],part=+(process.argv[3]||0),parts=+(process.argv[4]||1);
+const phone={viewport:{width:844,height:390},hasTouch:true,isMobile:true};
+const small={viewport:{width:640,height:360}};
+const eq=(a,b,why)=>{if(JSON.stringify(a)!==JSON.stringify(b))throw Error(`${why}: expected ${JSON.stringify(b)}, got ${JSON.stringify(a)}`)};
+const ok=(v,why)=>{if(!v)throw Error(why)};
+// Take over the frame loop, so simulated time is exact.
+const park=page=>page.evaluate(()=>new Promise(r=>{const raf=requestAnimationFrame;window.qaRaf=raf.bind(window);requestAnimationFrame=()=>0;setTimeout(r,80)}));
+const sim=`window.qaGrid=(c=7)=>{story=false;choose(c);start();auto=false;for(let i=1;i<cars.length;i++){cars[i].x=60;cars[i].top=1}count=0;clock=6;keys={ArrowUp:1}};
+ window.qaStep=s=>{for(let i=0;i<Math.round(s*90);i++)update(1/90)}`;
+
+const checks={
+ async 'driving rules'(b,s){
+  const {page,errors}=await open(b,s,{context:small});await park(page);await page.evaluate(sim);
+  const r=await page.evaluate(()=>{
+   const out={};
+   // Turbo tiers by charge time on a clean road.
+   const release=charge=>{qaGrid();me.v=150;me.x=0;me.slide=1;me.shifted=true;me.drift=charge;keys={ArrowUp:1};update(1/90);return round(me.boost*100)/100};
+   out.tiers=[.5,.9,1.6,2.38].map(release);
+   qaGrid();me.v=150;let tm=0;const at=[];steerInput=()=>1;keys={ArrowUp:1,ShiftLeft:1};
+   while(at.length<3&&tm<6){const a=driftTier(me.drift);me.x=0;me.v=150;update(1/90);tm+=1/90;if(driftTier(me.drift)>a)at.push(round(tm*100)/100)}
+   out.charge=at;steerInput=()=>0;
+   // Tricks: only in the air, once per jump, paid on landing.
+   qaGrid();ramps.length=0;pads.length=0;attractions.length=0;
+   me.v=150;me.air=.85;keys={ArrowUp:1};update(1/90);keys.ShiftLeft=1;update(1/90);out.trick=me.tricked&&me.trick>.3;me.boost=0;
+   delete keys.ShiftLeft;for(let i=0;i<90&&me.air;i++)update(1/90);out.trickBoost=me.boost>1;out.tricks=me.run.stats.tricks;
+   // Slipstream after one second in the pocket, not beside it.
+   const tow=dx=>{qaGrid();ramps.length=0;pads.length=0;attractions.length=0;me.x=0;let n=0;for(;n<150&&!me.run.stats.drafts;n++){me.v=150;me.boost=0;cars[1].s=me.s+40;cars[1].x=me.x+dx;cars[1].v=150;cars[1].air=0;update(1/90)}return me.run.stats.drafts?round(n/9)/10:0};
+   out.tow=[tow(0),tow(20)];
+   // Rocket start window.
+   const rocket=press=>{story=false;choose(7);start();auto=false;keys={};while(count>0){if(count<=press)keys.ArrowUp=1;update(1/90)}return round(me.v)};
+   out.rocket=[3,2,1.3,.8].map(rocket);
+   // Roulette locks the item for .8 s.
+   qaGrid();me.hold=true;me.item=16;me.charges=2;me.rollT=.8;use(me);out.locked=me.charges;qaStep(.9);use(me);out.fired=me.charges;
+   // Horn moves only the kart just ahead.
+   qaGrid();cars[1].s=me.s+40;cars[1].x=me.x;cars[1].lane=0;cars[2].s=me.s+300;cars[2].x=me.x;cars[2].lane=0;horn();out.horn=[abs(cars[1].lane)>10,cars[2].lane];
+   return out
+  });
+  eq(r.tiers,[0,.78,1.25,1.9],'drift boosts');
+  ok(r.charge.length===3&&r.charge[0]>.5&&r.charge[0]<.7&&r.charge[1]>1.4&&r.charge[1]<1.7&&r.charge[2]>2.4&&r.charge[2]<2.7,'drift charge times '+r.charge);
+  ok(r.trick&&r.trickBoost&&r.tricks===1,'trick '+JSON.stringify(r));
+  ok(r.tow[0]>=.9&&r.tow[0]<=1.2&&!r.tow[1],'slipstream '+r.tow);
+  eq(r.rocket.map(v=>v>=85?2:v>=45?1:0),[0,2,1,0],'rocket start');
+  eq([r.locked,r.fired],[2,1],'roulette');eq(r.horn,[true,0],'horn');
+  return errors
+ },
+ async 'existing saves'(b,s){
+  const init=()=>{if(localStorage.seeded)return;localStorage.seeded=1;for(let i=1;i<=16;i++)localStorage['lucaskart.road.v2.'+i]=60+i;localStorage.lucasPrefs=JSON.stringify({tilt:false,sensitivity:2,music:1,fx:3,pace:2,radar:false,stick:0,fastRoad:false})};
+  const {page,errors}=await open(b,s,{context:small,init});
+  const keep=await page.evaluate(()=>({...localStorage}));
+  const p=await page.evaluate(()=>{choose(4);return {best,prefs:{...prefs}}});
+  eq(p.best,65,'best time');eq([p.prefs.tilt,p.prefs.sensitivity,p.prefs.music,p.prefs.fx,p.prefs.pace,p.prefs.radar],[false,2,1,3,2,false],'settings');
+  ok(p.prefs.messages===true&&p.prefs.action===true,'new settings default on');
+  await page.reload();await page.waitForFunction('window.kartReady');
+  const after=await page.evaluate(()=>({...localStorage}));
+  for(const k in keep)eq(after[k],keep[k],'save '+k);
+  return errors
+ },
+ async 'every menu'(b,s){
+  const {page,errors}=await open(b,s,{context:small});
+  const seen=await page.evaluate(async()=>{
+   const wait=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));const done=[];
+   for(const p of ['home','options','menu','courses','tour','garage','family','credits','options']){go(p);await wait();if(state===p)done.push(p)}
+   return done
+  });
+  ok(seen.length>=7,'menus opened: '+seen);return errors
+ },
+ async 'every kart effect draws'(b,s){
+  // Draw each kart state, for the player and a rival, and catch any script error.
+  const {page,errors}=await open(b,s,{context:small,query:'?road=classic'});await park(page);await page.evaluate(sim);
+  const r=await page.evaluate(()=>{
+   const bad=[],states={immune:{immune:1},guard:{guard:2},sun:{sun:2,immune:2},boost:{boost:1},spin:{spin:.6},air:{air:.4},trick:{air:.4,trick:.3,trickLen:.5,trickDir:1,tricked:true},
+    drift1:{slide:1,drift:.9},drift2:{slide:1,drift:1.7},drift3:{slide:-1,drift:2.39},draft:{draft:.9},roll:{hold:true,item:6,charges:1,rollT:.5}};
+   let n=0;
+   for(const c of [7,9])for(const k in states)for(const who of [0,1]){
+    qaGrid(c);cars[1].s=me.s+30;cars[1].x=10;cars[1].v=me.v=140;qaStep(.05);Object.assign(cars[who],states[k]);
+    try{buttons=[];world();hud();n++}catch(e){bad.push(k+'/'+who+': '+e.message)}
+   }
+   for(let id=0;id<17;id++){qaGrid(7);me.hold=true;me.item=id;me.charges=1;me.rollT=0;try{use(me);for(let i=0;i<20;i++){update(1/90);buttons=[];world();hud()}n++}catch(e){bad.push('item '+id+': '+e.message)}}
+   return {bad,n}
+  });
+  ok(!r.bad.length,r.bad.slice(0,6).join(' | '));eq(r.n,65,'states drawn');return errors
+ },
+ async 'touch controls'(b,s){
+  const {page,errors}=await open(b,s,{context:phone});
+  await page.evaluate(()=>{story=false;choose(7);start();raceQuality.level=1});
+  await page.waitForFunction('wide>40');
+  await page.waitForFunction('count<1.95&&count>0');await page.touchscreen.tap(422,200);
+  await page.waitForFunction('count===0',null,{timeout:25000});
+  const speed=await page.evaluate(()=>me.v);ok(speed>45,'tap rocket start gave '+speed);
+  await page.evaluate(()=>{me.hold=true;me.item=16;me.charges=2;me.rollT=0;me.spin=0});
+  await page.touchscreen.tap(640,300);await page.waitForTimeout(60);
+  eq(await page.evaluate(()=>me.charges),1,'tap right uses the item');
+  await page.evaluate(()=>{me.air=.7;me.tricked=false;me.spin=0});
+  await page.touchscreen.tap(160,150);await page.waitForFunction('me.tricked',null,{timeout:1500});
+  // Buttons follow the wider frame.
+  const spot=await page.evaluate(async()=>{await new Promise(r=>requestAnimationFrame(r));const b=canvas.getBoundingClientRect(),z=buttons.find(z=>z.fn===pause);return [b.left+(z.x+z.w/2+wide)*b.width/(W+2*wide),b.top+(z.y+z.h/2)*b.height/H]});
+  await page.touchscreen.tap(...spot);await page.waitForFunction("state==='pause'",null,{timeout:2000});
+  return errors
+ },
+ async 'keyboard race to results'(b,s){
+  const {page,errors}=await open(b,s,{context:small});await page.evaluate(pilot);await park(page);
+  const r=await page.evaluate(()=>{
+   story=false;choose(0);start();auto=false;let n=0,roll=0;
+   while(state==='race'&&n++<90*300){qaPilot(1);update(1/90);if(finT)roll+=1/90}
+   renderScale(2);buttons=[];renderRace();
+   return {state,finishPlace,roll,done:cars.filter(c=>c.projected>0).length,buttons:buttons.length,saved:+localStorage['lucaskart.road.v2.1'],clock}
+  });
+  eq(r.state,'end','state');ok(r.roll>4&&r.roll<5.2,'roll on '+r.roll);eq([r.done,r.buttons],[8,4],'results');ok(abs(r.saved-r.clock)<.001,'best saved');
+  function abs(v){return Math.abs(v)}
+  return errors
+ },
+ async 'story stage'(b,s){
+  const {page,errors}=await open(b,s,{context:small});await page.evaluate(pilot);await park(page);
+  const r=await page.evaluate(()=>{
+   story=true;stage=0;course=chapters[0][0];start();auto=false;let n=0;
+   renderRace();while(state==='race'&&n++<90*300){qaPilot(1);update(1/90);if(n%900===0){buttons=[];renderRace()}}
+   renderScale(2);buttons=[];if(state==='result')result();return {state,cleared:book.cleared,won}
+  });
+  eq(r.state,'result','state');ok(!r.won||r.cleared>=1,'progress saved');return errors
+ },
+ ...Object.fromEntries([2,3,4].map(n=>['split screen for '+n,async(b,s)=>{
+  const {page,errors}=await open(b,s,{context:small});await park(page);await page.evaluate(sim);
+  const r=await page.evaluate(n=>{
+   const ids=[3,4,5,6].slice(0,n);split.changed(...ids);split.open();
+   for(const id of ids){split.event(id,1,0,0,0,0);split.event(id,0,0,0,0,0)}
+   const locked=state;gameMode='quick';choose(8);start();renderScale(raceQuality.scale());split.draw();
+   let k=0;const out={locked};
+   while(state==='race'&&k<90*330){
+    for(let i=0;i<n;i++){
+     const c=cars[i],e=wrapAngle(tangent(c.s+62)-c.heading)*2.3+clamp(-c.x*.02,-.5,.5);
+     split.event(ids[i],1|(c.air>.4&&floor(clock*9)&1?32:0),clamp(e,-1,1),0,0,0)
+    }
+    update(1/90);if(++k%900===0){buttons=[];split.draw()}
+   }
+   renderScale(2);buttons=[];split.overlay();
+   return {...out,state,karts:cars.length,laps:cars.slice(0,n).map(c=>c.lap),tricks:cars.slice(0,n).reduce((a,c)=>a+c.run.stats.tricks,0),wide}
+  },n);
+  eq([r.locked,r.state,r.karts],['modes','end',8],'flow');eq(r.laps,Array(n).fill(3),'laps');ok(r.tricks>0,'pad tricks');eq(r.wide,0,'split stays 16:9');return errors
+ }])),
+ async 'arcade by keyboard and touch'(b,s){
+  const {page,errors}=await open(b,s,{context:phone});
+  const r=await page.evaluate(async()=>{
+   const wait=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))),out={open:[],back:[],reach:{}};
+   go('arcade');await wait();const n=buttons.length;
+   for(let i=0;i<n;i++){
+    go('arcade');await wait();buttons[i].fn();await wait();const at=state;out.open.push(at+(at==='menu'?':'+gameMode:''));
+    let hops=0;while(!['arcade','home'].includes(state)&&hops++<6){action('Escape');await wait()}out.back.push(state)
+   }
+   // Every button on each new page can be reached with a D-pad.
+   for(const p of ['arcade','cups','trophies','cheats','code','arenas']){
+    go(p);padMode=true;focusPage='';await wait();const total=buttons.length,seen=new Set([padFocus]),todo=[padFocus];
+    while(todo.length){const at=todo.pop();for(const d of [12,13,14,15]){padFocus=at;padMove(d);if(!seen.has(padFocus)){seen.add(padFocus);todo.push(padFocus)}}if(state!==p)break}
+    out.reach[p]=[seen.size,total]
+   }
+   return out
+  });
+  ok(r.open.length>=8,'hub entries '+r.open);
+  for(const want of ['menu:quick','menu:cup','menu:trial','menu:battle','trophies','cheats'])ok(r.open.includes(want),'hub opens '+want+' in '+r.open);
+  ok(r.back.every(v=>v==='arcade'||v==='home'),'back from '+r.open+' gave '+r.back);
+  for(const [p,[seen,total]] of Object.entries(r.reach))eq(seen,total,'pad reach on '+p);
+  return errors
+ },
+ async 'grand prix'(b,s){
+  const {page,errors}=await open(b,s,{context:small});await page.evaluate(pilot);await park(page);
+  const r=await page.evaluate(()=>{
+   pick=6;cup.begin(1);const out={courses:[],ids:[],states:[]};
+   for(let k=0;k<3;k++){
+    out.courses.push(course);out.ids.push(cars.map(c=>c.id).join());auto=false;let n=0;while(state==='race'&&n++<90*300){qaPilot(1);update(1/90)}
+    out.states.push(state);renderScale(2);for(let i=0;i<40;i++){t+=.2;buttons=[];pages[state]()}
+    if(k<2){for(let g=0;g<4&&state!=='race';g++){cup.next();}}
+   }
+   for(let g=0;g<4&&state!=='podium';g++)cup.next();
+   for(let i=0;i<30;i++){t+=.2;buttons=[];pages[state]?.()}
+   return {...out,end:state,points:cup.rows.map(r=>r.points).reduce((a,b)=>a+b),mine:cup.rows[0].rank,metal:arcade.cupMetal(1),want:cups[1].courses}
+  });
+  eq(r.courses,r.want,'cup order');eq(new Set(r.ids).size,1,'same eight karts all cup');eq(r.states,Array(3).fill('standings'),'standings');
+  eq([r.end,r.points],['podium',3*39],'podium');eq(r.metal>0,r.mine<3,'trophy matches place '+r.mine);return errors
+ },
+ async 'time trial'(b,s){
+  const {page,errors}=await open(b,s,{context:small});await page.evaluate(pilot);await park(page);
+  const r=await page.evaluate(()=>{
+   const run=()=>{gameMode='trial';story=false;choose(7);start();auto=false;let n=0;while(state==='race'&&n++<90*300){qaPilot(1);update(1/90);if(n%700===0){buttons=[];world();hud()}}renderScale(2);buttons=[];renderRace();return state};
+   const real=familyGhosts[7].t;familyGhosts[7].t=999;const out={family:familyGhosts.length,first:run(),karts:cars.length,t:trials.bestTime(7)};
+   const save=JSON.parse(Object.entries(localStorage).find(([k])=>/ghost\.8$/.test(k))?.[1]||'null');out.ghost=save?.t;out.medal=trials.medal(7);out.own=trials.load(7).own;familyGhosts[7].t=real;
+   out.again=run();out.kept=trials.bestTime(7)<=out.t;out.quick=+localStorage['lucaskart.road.v2.8']||0;
+   for(let i=0;i<17;i++){const g0=familyGhosts[i],line=ghostCode.open(g0.d);if(!(line.length>50&&g0.t>40&&g0.t<130))throw Error('ghost '+i)}
+   return out
+  });
+  eq([r.family,r.first,r.karts,r.again],[17,'end',1,'end'],'trial');ok(r.t>40&&r.kept,'time '+r.t);ok(Math.abs(r.ghost-r.t)<.02,'ghost saved '+r.ghost+' for '+r.t);ok(r.own,'race your own best');return errors
+ },
+ async 'replay and demo'(b,s){
+  const {page,errors}=await open(b,s,{context:small});await page.evaluate(pilot);
+  const r=await page.evaluate(async()=>{
+   const wait=n=>new Promise(async r=>{for(let i=0;i<n;i++)await new Promise(q=>requestAnimationFrame(q));r()});
+   gameMode='quick';story=false;choose(3);start();auto=false;let n=0;while(state==='race'&&n++<90*300){qaPilot(1);update(1/90)}
+   const before=JSON.stringify([finishPlace,me.finishTime,cars.map(c=>c.id)]);await wait(3);replay.open();await wait(12);const playing=state;replay.at=20;await wait(6);replay.close();await wait(3);
+   const same=before===JSON.stringify([finishPlace,me.finishTime,cars.map(c=>c.id)]),back=state;
+   go('home');await wait(3);const was=[course,pick,gameMode].join();demo.prime(12);await wait(20);const showing=state;demo.poke();await wait(4);
+   return {playing,back,same,showing,home:state,kept:was===[course,pick,gameMode].join()}
+  });
+  eq([r.playing,r.back,r.same],['replay','end',true],'replay');eq([r.showing,r.home],['demo','home'],'demo');return errors
+ },
+ async 'cheats and secret circuit'(b,s){
+  const {page,errors}=await open(b,s,{context:small,query:'?road=classic'});await page.evaluate(pilot);await park(page);
+  const r=await page.evaluate(()=>{
+   const out={drawn:0,hidden:circuitOpen(16)};
+   for(const c of cheats.list){
+    go('code');for(const l of c.code)cheats.type(l);if(!cheats.has(c.i)||!cheats.on(c.i))throw Error('code for '+c.name);
+    gameMode='quick';choose(c.i%15);start();auto=false;for(let i=0;i<900;i++){qaPilot(1);update(1/90);if(i%150===0){buttons=[];world();hud()}}
+    out.drawn++;cheats.set(c.i,false)
+   }
+   // Speed and item cheats stay out of the record books.
+   cheats.set(3,true);choose(5);start();auto=false;let n=0;while(state==='race'&&n++<90*300){qaPilot(1);update(1/90)}out.saved=localStorage['lucaskart.road.v2.6']||null;cheats.set(3,false);
+   for(const l of 'uRdLuZAB')cheats.type(l);out.open=circuitOpen(16);choose(16);start();auto=false;n=0;while(state==='race'&&n++<90*300){qaPilot(1);update(1/90);if(n%900===0){buttons=[];world();hud()}}
+   out.end=state;return out
+  });
+  eq([r.drawn,r.hidden,r.open,r.saved,r.end],[11,false,true,null,'end'],'cheats');return errors
+ },
+ ...Object.fromEntries(['classic','gpu'].map(road=>['battle on '+road,async(b,s)=>{
+  const {page,errors}=await open(b,s,{context:small,query:'?road='+road});await park(page);
+  const r=await page.evaluate(()=>{
+   const out={ends:[],wins:0},draw=()=>{buttons=[];renderScale(1);pages.battle()};gameMode='battle';prefs.pace=2;
+   for(let a=0;a<4;a++){
+    battle.arena=a;battle.start();for(let i=0;i<600&&battle.phase==='ready';i++){battle.step(1/60);if(i%80===0)draw()}
+    battle.karts[0].player=0;let n=0;
+    while(battle.phase==='play'&&n++<90*245){battle.step(1/90);if(n%400===0)draw();for(const c of battle.karts)if(c.balloons>0&&(c.px<130||c.px>894||c.py<130||c.py>894||!isFinite(c.px)))throw Error('kart left arena '+a)}
+    battle.karts[0].player=1;draw();for(let i=0;i<150;i++)battle.step(1/90);battle.key('Enter');draw();out.ends.push(battle.phase+battle.karts.filter(c=>c.balloons>0).length)
+   }
+   // Fire every item by hand, then win one properly.
+   battle.start();battle.ready=.01;battle.step(.02);const c=battle.karts[0];
+   for(const id of [...battle.kit,2])for(const back of [false,true]){c.item=id;c.hold=true;c.charges=1;c.rollT=c.spin=0;c.balloons=3;battle.karts.slice(1).forEach(o=>{o.hold=false;o.delay=9;o.balloons=3});battle.fire(c,back);if(c.hold)throw Error('item '+id);for(let i=0;i<40;i++)battle.step(1/90);draw()}
+   if(battle.phase==='play')battle.hold();const paused=battle.phase;draw();if(paused==='pause')battle.hold();
+   battle.start();battle.ready=.01;battle.step(.02);const before=battle.wins[battle.arena];for(const o of battle.karts.slice(1)){o.balloons=1;o.immune=o.can=o.hide=o.air=0;battle.pop(o,battle.karts[0],30)}
+   out.won=[battle.phase,battle.winner===battle.karts[0],battle.wins[battle.arena]-before,paused];
+   // The next race paints its own circuit again.
+   battle.leave('arenas');buttons=[];pages.arenas();gameMode='quick';choose(2);start();out.race=[state,preparing===2,shotPose,lens.live||!!ground];renderRace();return out
+  });
+  ok(r.ends.every(v=>/^results[1-4]$/.test(v)),'battles end '+r.ends);eq(r.won,['over',true,1,'pause'],'a win counts');eq(r.race,['race',true,null,true],'racing after battle');return errors
+ }])),
+ // The seven battle items, one rule at a time, in an empty corner of the ice.
+ async 'battle items'(b,s){
+  const {page,errors}=await open(b,s,{context:small,query:'?road=classic'});await park(page);
+  const r=await page.evaluate(()=>{
+   const [BALL,FOOTY,SOAP,CHOC,CAN,SHOE,MASK]=battle.kit,out={},run=(n,each)=>{for(let i=0;i<n;i++){battle.step(1/90);each?.(i)}};
+   const place=(c,x,y,a=0)=>{Object.assign(c,{px:x,py:y,heading:a,velocity:a,cam:a,v:0,kx:0,ky:0,player:9,immune:0,spin:0,hop:0,air:0,leap:0,airSpan:0,boost:0,can:0,hide:0,hold:false,item:null,rollT:0,balloons:3})};
+   gameMode='battle';auto=false;battle.arena=3;
+   const set=(...spots)=>{battle.start();auto=false;battle.ready=.01;battle.step(.02);battle.crates.forEach(o=>o.wait=99);battle.karts.forEach((c,i)=>place(c,...(spots[i]||[160+i*60,870])));return battle.karts};
+   const give=(c,id)=>{c.item=id;c.hold=true;c.charges=1;c.rollT=0};
+   // Basketball: flies ahead, bounces off a wall and comes back
+   let k=set([600,440],[690,440]);out.kit=battle.kit.map(id=>battle.name(id)+(img['battle'+(id-30)].width===256&&/^#/.test(hues[id])));give(k[0],BALL);battle.fire(k[0]);run(45);out.ball=[k[1].balloons,k[1].struck===BALL,k[0].pops];
+   k=set([600,440],[500,440]);give(k[0],BALL);battle.fire(k[0],true);run(45);out.behind=k[1].balloons;
+   k=set([840,440]);give(k[0],BALL);battle.fire(k[0]);run(60);const q=battle.items[0];out.bounce=[q.bounces>0,q.dx<0];
+   // Footy: bends towards a rival who is off to one side
+   k=set([500,440],[660,540]);give(k[0],FOOTY);battle.fire(k[0]);out.homing=battle.items[0].target===k[1];run(120);out.footy=[k[1].balloons,k[1].struck===FOOTY];
+   // Soap: waits on the ground behind, and can be lobbed ahead instead
+   k=set([600,440]);give(k[0],SOAP);battle.fire(k[0]);run(30);const bar=battle.items[0];out.soap=[bar.x<590,bar.z===0];place(k[1],bar.x-40,440,0);k[1].v=170;run(40);out.slip=[k[1].balloons,k[1].struck===SOAP,battle.items.length];
+   k=set([500,440]);give(k[0],SOAP);battle.fire(k[0],true);let high=0;run(60,()=>high=max(high,battle.items[0].z));out.lob=[battle.items[0].x>560,high>9,battle.items[0].z];
+   k=set([500,440]);for(let i=0;i<20;i++){give(k[0],SOAP);battle.fire(k[0]);run(2)}out.bars=battle.items.length;
+   // Chocolate is a boost
+   k=set([500,440]);give(k[0],CHOC);battle.fire(k[0]);run(60);out.choc=k[0].v>190;
+   // Soft drink: shots do nothing, and touching a rival pops them
+   k=set([500,440],[600,440]);give(k[0],CAN);battle.fire(k[0]);give(k[1],BALL);k[1].heading=Math.PI;battle.fire(k[1]);run(40);out.can=[k[0].balloons,k[0].can>6];place(k[1],k[0].px+9,k[0].py);run(3);out.barge=[k[1].balloons,k[0].balloons];run(630);out.flat=k[0].can;
+   // Shoe: over a wall and over a shot
+   k=set([600,440],[800,440]);give(k[0],SHOE);battle.fire(k[0]);let top=0;give(k[1],BALL);k[1].heading=Math.PI;run(20);battle.fire(k[1]);run(110,()=>top=max(top,jump(k[0])*(k[0].leap||0)));out.shoe=[top>40,k[0].balloons];run(40);out.land=[k[0].air,k[0].leap];
+   // Coming down on the big concrete block, the kart rides over it with no sudden shove
+   battle.arena=1;k=set([512,512]);Object.assign(k[0],{air:.3,airSpan:1.5,leap:46,v:120,heading:.3,velocity:.3});let shove=0,x=512,y=512;run(200,()=>{shove=max(shove,hypot(k[0].px-x,k[0].py-y));x=k[0].px;y=k[0].py});out.roof=[shove<3.5,k[0].air,hypot(x-512,y-512)>50];battle.arena=3;
+   // Balaclava: takes an item, can't be hit, and rivals pass through
+   k=set([500,440],[640,440]);give(k[1],CAN);give(k[0],MASK);battle.fire(k[0]);out.steal=[k[0].item===CAN,k[1].hold,k[0].hide>6];out.miss=[battle.pop(k[0],k[1],BALL),k[0].balloons];give(k[1],FOOTY);battle.fire(k[1]);out.lost=battle.items[0].target!==k[0];run(600);out.seen=k[0].hide;
+   // Two shots that meet cancel each other out
+   k=set([500,440],[700,440]);give(k[0],BALL);give(k[1],BALL);k[1].heading=Math.PI;battle.fire(k[0]);battle.fire(k[1]);run(60);out.clash=[battle.items.length,k[0].balloons,k[1].balloons];
+   battle.leave('arenas');return out
+  });
+  eq(r.kit,['BASKETBALLtrue','YELLOW FOOTYtrue','BAR OF SOAPtrue','CHOCOLATE BARtrue','SOFT DRINKtrue','BASKETBALL SHOEtrue','BALACLAVAtrue'],'the kit');
+  eq(r.ball,[2,true,1],'basketball hits');eq(r.behind,2,'basketball thrown behind');eq(r.bounce,[true,true],'basketball bounces');eq(r.homing,true,'footy picks a target');eq(r.footy,[2,true],'footy hits');
+  eq(r.soap,[true,true],'soap drops behind');eq(r.slip,[2,true,0],'soap slips');eq(r.lob,[true,true,0],'soap lobs');eq(r.bars,14,'soap limit');eq(r.choc,true,'chocolate boosts');
+  eq(r.can,[3,true],'soft drink blocks');eq(r.barge,[2,3],'soft drink barges');eq(r.flat,0,'soft drink runs out');eq(r.shoe,[true,3],'shoe clears a shot');eq(r.land,[0,0],'shoe lands');eq(r.roof,[true,0,true],'rides over a block');
+  eq(r.steal,[true,false,true],'balaclava steals');eq(r.miss,[false,3],'hidden karts are safe');eq(r.lost,true,'footy ignores hidden karts');eq(r.seen,0,'balaclava runs out');eq(r.clash,[0,3,3],'shots cancel');return errors
+ },
+ async 'battle by touch'(b,s){
+  const {page,errors}=await open(b,s,{context:phone});
+  await page.evaluate(()=>{prefs.tilt=false;gameMode='battle';battle.arena=2;go('arenas')});await page.waitForTimeout(500);
+  const press=async want=>{const spot=await page.evaluate(want=>{const b=canvas.getBoundingClientRect(),z=buttons[want<0?buttons.length+want:want];return [b.left+(z.x+z.w/2+wide)*b.width/(W+2*wide),b.top+(z.y+z.h/2)*b.height/H]},want);await page.touchscreen.tap(...spot)};
+  await press(-1);await page.waitForFunction("state==='battle'");await page.evaluate(()=>{raceQuality.level=1;battle.ready=.05});
+  await page.waitForFunction("battle.phase==='play'",null,{timeout:20000});await page.waitForFunction('battle.karts[0].v>60',null,{timeout:15000});
+  await page.evaluate(()=>{const c=battle.karts[0];battle.karts.slice(1).forEach(o=>{o.hold=false;o.delay=99});c.item=33;c.hold=true;c.charges=1;c.rollT=c.spin=c.boost=0;c.balloons=3;c.immune=3});
+  await page.touchscreen.tap(560,300);await page.waitForFunction('battle.karts[0].charges===0&&battle.karts[0].boost>0',null,{timeout:4000});
+  await page.evaluate(async()=>{await new Promise(r=>requestAnimationFrame(r))});await press(await page.evaluate(()=>buttons.findIndex(z=>z.fn===battle.hold)));await page.waitForFunction("battle.phase==='pause'",null,{timeout:4000});
+  await page.waitForTimeout(250);await press(0);await page.waitForFunction("battle.phase==='play'",null,{timeout:4000});
+  return errors
+ },
+ async 'four pads in battle'(b,s){
+  const {page,errors}=await open(b,s,{context:small});await park(page);
+  const r=await page.evaluate(()=>{
+   const ids=[3,4,5,6];split.changed(...ids);split.open();for(const id of ids){split.event(id,1,0,0,0,0);split.event(id,0,0,0,0,0)}
+   gameMode='battle';go('arenas');buttons=[];pages.arenas();battle.arena=1;battle.start();battle.ready=.01;const moved=battle.karts.map(c=>[c.px,c.py]);
+   for(let k=0;k<200;k++){ids.forEach((id,i)=>split.event(id,1,.4-i*.2,0,0,0));battle.step(1/90)}renderScale(1);buttons=[];pages.battle();
+   const far=battle.karts.map((c,i)=>hypot(c.px-moved[i][0],c.py-moved[i][1])>30),seats=battle.karts.map(c=>c.player);
+   split.event(5,512,0,0,0,0);const paused=battle.phase;buttons=[];pages.battle();split.event(5,0,0,0,0,0);split.event(3,512,0,0,0,0);const on=battle.phase;
+   split.changed(3,4,5);const lost=battle.phase;split.changed(3,4,5,6);buttons=[];pages.battle();battle.leave('modes');return {far,seats,paused,on,lost,state}
+  });
+  eq(r,{far:[true,true,true,true],seats:[1,2,3,4],paused:'pause',on:'play',lost:'pause',state:'modes'},'pads');return errors
+ },
+...Object.fromEntries([20,77,4242].map(seed=>['random mashing '+seed,async(b,s)=>{
+  // A child with the keyboard: hundreds of presses anywhere must never throw.
+  const {page,errors}=await open(b,s,{context:small,query:'?road=classic'});
+  const seen=await page.evaluate(async seed=>{
+   const roll=n=>{seed=(seed*1103515245+12345)&0x7fffffff;return (seed>>8)%n},seen={},raf=()=>new Promise(r=>requestAnimationFrame(r));
+   const codes=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Enter','Space','Escape','KeyP','KeyR','KeyE','KeyB','KeyG'];document.querySelectorAll('dialog').forEach(d=>d.showModal=()=>{});
+   const pageNames=['arcade','cups','trophies','cheats','code','arenas','menu','courses','tour','options','family','garage'];
+   let n=0;
+   while(n<700){
+    if(++n%25===0&&state!=='lan'){gameMode=['quick','cup','trial','battle'][roll(4)];story=false;if(roll(3)===0){choose(roll(15));start()}else if(roll(3)===0)battle.start();else go(pageNames[roll(pageNames.length)])}
+    else if(roll(3)===0&&buttons.length){const z=buttons[roll(buttons.length)];if(!z.onRelease)z.fn()}else action(codes[roll(codes.length)]);
+    seen[state]=(seen[state]||0)+1;if(n%4===0)await raf();
+    if(roll(20)===0){for(let i=0;i<9000&&state==='race';i++)update(1/45);for(let i=0;i<900&&battle.running;i++)battle.step(1/90)}
+    if(state==='lan'&&roll(6)===0)wifi.exit()
+   }
+   return seen
+  },seed);
+  ok(Object.keys(seen).length>=12,'pages visited '+JSON.stringify(seen));return errors
+ }])),
+ async 'no-GPU fallback'(b,s){
+  const {page,errors}=await open(b,s,{context:small,query:'?road=classic'});await page.evaluate(pilot);await park(page);
+  const r=await page.evaluate(()=>{story=false;choose(3);start();auto=false;for(let i=0;i<900;i++){qaPilot();update(1/90)}renderScale(raceQuality.scale(),raceSides());renderRace();
+   const p=g.getImageData(320,330,1,1).data;return {gpu:lens.live,ground:!!ground,width:canvas.width,lit:p[0]+p[1]+p[2]}});
+  eq([r.gpu,r.ground,r.width],[false,true,640],'software path');ok(r.lit>30,'road drawn');return errors
+ },
+ async 'graphics memory loss'(b,s){
+  const {page,errors}=await open(b,s,{context:small});await page.evaluate(pilot);
+  const r=await page.evaluate(async()=>{
+   const nap=ms=>new Promise(r=>setTimeout(r,ms));
+   story=false;choose(5);start();auto=false;for(let i=0;i<1200;i++){qaPilot();update(1/90)}
+   const before=coins.filter(o=>o.taken).length,live=lens.live;lens.lose();await nap(250);const gone=lens.live;lens.restore();await nap(1500);
+   const kept=coins.filter(o=>o.taken).length;return {live,gone,back:lens.live,before,kept,state}
+  });
+  eq([r.live,r.gone,r.back],[true,false,true],'context');ok(r.kept>=r.before,'coins kept '+r.before+'>'+r.kept);
+  return errors.filter(e=>!/CONTEXT_LOST|context lost/i.test(e))
+ },
+ async 'two-device race'(b,s){
+  // Stand-in for the Android bridge: same calls, joined by a BroadcastChannel.
+  const init=()=>{
+   const ch=new BroadcastChannel('kart');let q=[],host=false,open=false;
+   const put=(id,m)=>q.push(id+':'+m+'\n');
+   ch.onmessage=({data:[to,m]})=>{if(!open)return;if(to==='host'&&host)put(1,m);if(to==='guest'&&!host)put(0,m)};
+   window.KartLan={invite:'',open(d){open=true;host=!d;if(host)put(0,'!room 192.168.1.20 4321');else{ch.postMessage(['host','!in']);put(0,'!joined 1')}return true},
+    close(){open=false;q=[]},lock(){},kick(){window.qaKicked=(window.qaKicked||0)+1},send(id,m){ch.postMessage([host?'guest':'host',m])},drain(){const v=q.join('');q=[];return v}}
+  };
+  const ctx=await b.newContext(small),errors=[],pages=[];
+  for(let i=0;i<2;i++){const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));await p.addInitScript(init);await p.goto(`http://127.0.0.1:${s.address().port}/index.html?road=${i?'gpu':'classic'}`);await p.waitForFunction('window.kartReady',null,{timeout:60000});await p.evaluate(pilot);pages.push(p)}
+  const [host,guest]=pages;
+  const press=(p,re,n=0)=>p.evaluate(async({re,n})=>{
+   for(let k=0;k<60;k++){
+    const old=enamelButton;const seen=[];enamelButton=(x,y,w,h,l,c)=>{seen.push([l,buttons[buttons.length-1]]);return old(x,y,w,h,l,c)};
+    await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));enamelButton=old;
+    const hit=seen.filter(([l])=>new RegExp(re,'i').test(l))[n];if(hit){hit[1].fn();return true}
+    await new Promise(r=>setTimeout(r,50))
+   }
+   throw Error('no button '+re+' on '+state)
+  },{re,n});
+  await host.evaluate(()=>wifi.open());await guest.evaluate(()=>wifi.open());
+  await press(host,'host|create|open');await host.waitForTimeout(200);
+  await guest.evaluate(()=>{for(const d of '0204321')wifi.key('Digit'+d)});
+  await press(guest,'join');await guest.waitForTimeout(100);
+  await guest.evaluate(()=>{for(const d of '0204321')wifi.key('Digit'+d);wifi.key('Enter')});
+  for(const p of pages)await p.evaluate(()=>{raceQuality.level=1});
+  await press(guest,'ready');await host.waitForTimeout(150);await press(host,'start|race|go');
+  await Promise.all(pages.map(p=>p.waitForFunction("state==='race'&&count===0",null,{timeout:20000})));
+  await Promise.all(pages.map(p=>p.evaluate(()=>{auto=true;window.qaDrive=setInterval(()=>{qaPilot(1);if(me.air>.3)driftTap=floor(clock*8)&1?.1:0},16)})));
+  await host.waitForTimeout(9000);
+  await guest.evaluate(()=>horn());
+  const [h,g]=await Promise.all(pages.map(p=>p.evaluate(()=>({clock,s:cars.map(c=>round(c.s)),net:cars.map(c=>c.netid),live:wifi.live,kicked:window.qaKicked||0,tricks:cars.map(c=>c.tricked),v:round(me.v),state}))));
+  ok(h.live&&g.live&&!h.kicked,'still connected '+JSON.stringify([h,g]));
+  const drift=Math.max(...h.s.map((v,i)=>Math.abs(v-g.s[i])));
+  ok(Math.abs(h.clock-g.clock)<.6&&drift<120,'karts agree, worst '+drift);ok(h.s.filter(v=>v>300).length>=2,'both drove '+h.s);
+  return errors
+ }
+};
+(async()=>{
+ const server=await serve(),browser=await chromium.launch();let failed=0;
+ const names=Object.keys(checks).filter(n=>!only||n.match(only)).filter((_,i)=>i%parts===part);
+ const work=async i=>{for(let k=i;k<names.length;k+=4){
+  const n=names[k],from=Date.now();
+  try{const errors=await checks[n](browser,server);if(errors.length)throw Error('page errors: '+errors.slice(0,3).join(' | '));console.log('PASS',n,((Date.now()-from)/1e3).toFixed(1)+'s')}
+  catch(e){failed++;console.log('FAIL',n,'\n    ',String(e.message).slice(0,600))}
+ }};
+ await Promise.all([0,1,2,3].map(work));
+ await browser.close();server.close();console.log(failed?failed+' FAILED':'ALL '+names.length+' PASSED');process.exit(failed?1:0)
+})();

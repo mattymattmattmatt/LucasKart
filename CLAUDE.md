@@ -8,7 +8,7 @@ Run `python3 tools/restore_archives.py` from the repository root. This verifies 
 
 | Location | Edition | Status |
 | --- | --- | --- |
-| repository root | Original 2.9 browser crossplay | Live GitHub Pages; four files index.html, art.js, sound.js, peerjs.min.js; fullscreen beside Settings. Preserve this deployment. |
+| repository root | Web game 2.11 | Live GitHub Pages; four files index.html, art.js, sound.js, peerjs.min.js; fullscreen beside Settings. Preserve this deployment. When art.js or sound.js changes, change its `?v=` in index.html too, or browsers can mix old and new files for ten minutes. Version 2.9 was live until commit `ef08a02`. |
 | `source/v2.7/` | Original 2.7 editable source | JS modules, source artwork, recordings, audio masters, Android TV Java source, original build scripts. Read START-HERE.md. |
 | `source/n64/` | Native LucasKart 64 | C source, libdragon preview + Tiny3D, build scripts, generated assets, tools for source conversion. Read README.md. |
 | `source/arcade/` | Original 2.10 Arcade web distribution | Newer than 2.9; five cups, time trials, replay/demo, four battle arenas, eleven cheats and N64 rules; do not replace root until tested/approved. |
@@ -19,9 +19,10 @@ The original 2.7 full modular project is the editable Android build baseline; th
 
 ## Build and test
 
-- Browser 2.9: `python3 -m http.server 8000` then open localhost:8000. Keep four distribution files together. Check title, fullscreen, settings, quick race, mobile touch controls, and two real phones joining a multiplayer room before testing all eight. Browser rooms need internet; Android-hosted local Wi-Fi crossplay has a separate QR invite flow.
+- Browser game: `python3 -m http.server 8000` then open localhost:8000. Keep four distribution files together. Check title, fullscreen, settings, quick race, mobile touch controls, and two real phones joining a multiplayer room before testing all eight. Browser rooms need internet; Android-hosted local Wi-Fi crossplay has a separate QR invite flow.
 - Original v2.7: `python3 source/v2.7/kart/build.py`, then open the generated `LucasKart.html`. For APK build: install JDK 17+, Android SDK platform 35/build tools 35.0.0, Python and OpenSSL; follow `source/v2.7/kart/tv/README.md`. Do not generate a replacement key for a production update.
 - N64: from `source/n64/`, set `N64_INST` and `T3D_INST` for the original libdragon preview/Tiny3D toolchain, then `make NAME=LucasKart64`. Converter scripts may contain paths from the original machine; make those configurable as needed without regenerating supplied assets unnecessarily.
+- Android app from the current web game: `python3 tools/android/build.py` (see `tools/android/README.md`). It reuses the 2.10 native code; the recovered Java is in `source/android/recovered-2.10/`. Avoid JavaScript newer than ES2020 in `index.html`, because older Android TV WebViews can't run it.
 - GB Studio: open the hydrated project in GB Studio. Physical Chromatic testing remains unverified.
 
 ## Android signing continuity
@@ -35,4 +36,4 @@ Recovered APK certificate SHA-256 (read from embedded signing certificates):
 
 ## Preserve user decisions
 
-Original-game-first: don't substitute Overdrive. The root web version is 2.9; 2.10 was delivered separately for testing. Keep fullscreen beside Settings. 2.9/2.10 mobile physical multiplayer and 2.10 Android controller testing need real-hardware verification. Use recovered assets instead of spending more ElevenLabs credits unless explicitly requested.
+Original-game-first: don't substitute Overdrive. The root web version is 2.11, which the owner approved to replace 2.9; 2.10 was delivered separately for testing. Keep fullscreen beside Settings. 2.9/2.10 mobile physical multiplayer and 2.10 Android controller testing need real-hardware verification. Use recovered assets instead of spending more ElevenLabs credits unless explicitly requested.

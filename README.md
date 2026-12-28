@@ -1,4 +1,4 @@
-# LucasKart 2.9 — Road to the AFL
+# LucasKart 2.11 — Road to the AFL
 
 [Play LucasKart](https://mattymattmattmatt.github.io/LucasKart/)
 
@@ -18,4 +18,4 @@ The Android APK and Overdrive are separate releases.
 
 ## Source and Claude Code handoff
 
-See [CLAUDE.md](CLAUDE.md) for edition details, build instructions, test status and signing continuity. Run `python3 tools/restore_archives.py` after cloning to restore the exact original source archives, missing artwork/audio and reference builds from [GitHub Releases](https://github.com/mattymattmattmatt/LucasKart/releases/tag/source-handoff-2026-12-28). The root web game remains v2.9. The original v2.7 source and native N64 source are in `source/v2.7` and `source/n64`; 2.10 Arcade and GB Studio are hydrated from recovered source archives. Signing credentials remain excluded.
+See [CLAUDE.md](CLAUDE.md) for edition details, build instructions, test status and signing continuity. Run `python3 tools/restore_archives.py` after cloning to restore the exact original source archives, missing artwork/audio and reference builds from [GitHub Releases](https://github.com/mattymattmattmatt/LucasKart/releases/tag/source-handoff-2026-12-28). The root web game is v2.11. The original v2.7 source and native N64 source are in `source/v2.7` and `source/n64`; 2.10 Arcade and GB Studio are hydrated from recovered source archives. Signing credentials remain excluded.
