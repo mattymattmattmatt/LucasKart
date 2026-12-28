@@ -231,23 +231,62 @@ const checks={
    }
    // Fire every item by hand, then win one properly.
    battle.start();battle.ready=.01;battle.step(.02);const c=battle.karts[0];
-   for(const id of [10,6,4,16,18,21,20,2])for(const back of [false,true]){c.item=id;c.hold=true;c.charges=1;c.rollT=c.spin=0;c.balloons=3;battle.fire(c,back);for(let i=0;i<40;i++)battle.step(1/90);draw();if(c.hold&&c.item===id&&c.charges)throw Error('item '+id)}
+   for(const id of [...battle.kit,2])for(const back of [false,true]){c.item=id;c.hold=true;c.charges=1;c.rollT=c.spin=0;c.balloons=3;battle.karts.slice(1).forEach(o=>{o.hold=false;o.delay=9;o.balloons=3});battle.fire(c,back);if(c.hold)throw Error('item '+id);for(let i=0;i<40;i++)battle.step(1/90);draw()}
    if(battle.phase==='play')battle.hold();const paused=battle.phase;draw();if(paused==='pause')battle.hold();
-   battle.start();battle.ready=.01;battle.step(.02);const before=battle.wins[battle.arena];for(const o of battle.karts.slice(1)){o.balloons=1;o.immune=o.guard=o.air=0;battle.pop(o,battle.karts[0],10)}
+   battle.start();battle.ready=.01;battle.step(.02);const before=battle.wins[battle.arena];for(const o of battle.karts.slice(1)){o.balloons=1;o.immune=o.can=o.hide=o.air=0;battle.pop(o,battle.karts[0],30)}
    out.won=[battle.phase,battle.winner===battle.karts[0],battle.wins[battle.arena]-before,paused];
    // The next race paints its own circuit again.
    battle.leave('arenas');buttons=[];pages.arenas();gameMode='quick';choose(2);start();out.race=[state,preparing===2,shotPose,lens.live||!!ground];renderRace();return out
   });
   ok(r.ends.every(v=>/^results[1-4]$/.test(v)),'battles end '+r.ends);eq(r.won,['over',true,1,'pause'],'a win counts');eq(r.race,['race',true,null,true],'racing after battle');return errors
  }])),
+ // The seven battle items, one rule at a time, in an empty corner of the ice.
+ async 'battle items'(b,s){
+  const {page,errors}=await open(b,s,{context:small,query:'?road=classic'});await park(page);
+  const r=await page.evaluate(()=>{
+   const [BALL,FOOTY,SOAP,CHOC,CAN,SHOE,MASK]=battle.kit,out={},run=(n,each)=>{for(let i=0;i<n;i++){battle.step(1/90);each?.(i)}};
+   const place=(c,x,y,a=0)=>{Object.assign(c,{px:x,py:y,heading:a,velocity:a,cam:a,v:0,kx:0,ky:0,player:9,immune:0,spin:0,hop:0,air:0,leap:0,airSpan:0,boost:0,can:0,hide:0,hold:false,item:null,rollT:0,balloons:3})};
+   gameMode='battle';auto=false;battle.arena=3;
+   const set=(...spots)=>{battle.start();auto=false;battle.ready=.01;battle.step(.02);battle.crates.forEach(o=>o.wait=99);battle.karts.forEach((c,i)=>place(c,...(spots[i]||[160+i*60,870])));return battle.karts};
+   const give=(c,id)=>{c.item=id;c.hold=true;c.charges=1;c.rollT=0};
+   // Basketball: flies ahead, bounces off a wall and comes back
+   let k=set([600,440],[690,440]);out.kit=battle.kit.map(id=>battle.name(id)+(img['battle'+(id-30)].width===256&&/^#/.test(hues[id])));give(k[0],BALL);battle.fire(k[0]);run(45);out.ball=[k[1].balloons,k[1].struck===BALL,k[0].pops];
+   k=set([600,440],[500,440]);give(k[0],BALL);battle.fire(k[0],true);run(45);out.behind=k[1].balloons;
+   k=set([840,440]);give(k[0],BALL);battle.fire(k[0]);run(60);const q=battle.items[0];out.bounce=[q.bounces>0,q.dx<0];
+   // Footy: bends towards a rival who is off to one side
+   k=set([500,440],[660,540]);give(k[0],FOOTY);battle.fire(k[0]);out.homing=battle.items[0].target===k[1];run(120);out.footy=[k[1].balloons,k[1].struck===FOOTY];
+   // Soap: waits on the ground behind, and can be lobbed ahead instead
+   k=set([600,440]);give(k[0],SOAP);battle.fire(k[0]);run(30);const bar=battle.items[0];out.soap=[bar.x<590,bar.z===0];place(k[1],bar.x-40,440,0);k[1].v=170;run(40);out.slip=[k[1].balloons,k[1].struck===SOAP,battle.items.length];
+   k=set([500,440]);give(k[0],SOAP);battle.fire(k[0],true);let high=0;run(60,()=>high=max(high,battle.items[0].z));out.lob=[battle.items[0].x>560,high>9,battle.items[0].z];
+   k=set([500,440]);for(let i=0;i<20;i++){give(k[0],SOAP);battle.fire(k[0]);run(2)}out.bars=battle.items.length;
+   // Chocolate is a boost
+   k=set([500,440]);give(k[0],CHOC);battle.fire(k[0]);run(60);out.choc=k[0].v>190;
+   // Soft drink: shots do nothing, and touching a rival pops them
+   k=set([500,440],[600,440]);give(k[0],CAN);battle.fire(k[0]);give(k[1],BALL);k[1].heading=Math.PI;battle.fire(k[1]);run(40);out.can=[k[0].balloons,k[0].can>6];place(k[1],k[0].px+9,k[0].py);run(3);out.barge=[k[1].balloons,k[0].balloons];run(630);out.flat=k[0].can;
+   // Shoe: over a wall and over a shot
+   k=set([600,440],[800,440]);give(k[0],SHOE);battle.fire(k[0]);let top=0;give(k[1],BALL);k[1].heading=Math.PI;run(20);battle.fire(k[1]);run(110,()=>top=max(top,jump(k[0])*(k[0].leap||0)));out.shoe=[top>40,k[0].balloons];run(40);out.land=[k[0].air,k[0].leap];
+   // Coming down on the big concrete block, the kart rides over it with no sudden shove
+   battle.arena=1;k=set([512,512]);Object.assign(k[0],{air:.3,airSpan:1.5,leap:46,v:120,heading:.3,velocity:.3});let shove=0,x=512,y=512;run(200,()=>{shove=max(shove,hypot(k[0].px-x,k[0].py-y));x=k[0].px;y=k[0].py});out.roof=[shove<3.5,k[0].air,hypot(x-512,y-512)>50];battle.arena=3;
+   // Balaclava: takes an item, can't be hit, and rivals pass through
+   k=set([500,440],[640,440]);give(k[1],CAN);give(k[0],MASK);battle.fire(k[0]);out.steal=[k[0].item===CAN,k[1].hold,k[0].hide>6];out.miss=[battle.pop(k[0],k[1],BALL),k[0].balloons];give(k[1],FOOTY);battle.fire(k[1]);out.lost=battle.items[0].target!==k[0];run(600);out.seen=k[0].hide;
+   // Two shots that meet cancel each other out
+   k=set([500,440],[700,440]);give(k[0],BALL);give(k[1],BALL);k[1].heading=Math.PI;battle.fire(k[0]);battle.fire(k[1]);run(60);out.clash=[battle.items.length,k[0].balloons,k[1].balloons];
+   battle.leave('arenas');return out
+  });
+  eq(r.kit,['BASKETBALLtrue','YELLOW FOOTYtrue','BAR OF SOAPtrue','CHOCOLATE BARtrue','SOFT DRINKtrue','BASKETBALL SHOEtrue','BALACLAVAtrue'],'the kit');
+  eq(r.ball,[2,true,1],'basketball hits');eq(r.behind,2,'basketball thrown behind');eq(r.bounce,[true,true],'basketball bounces');eq(r.homing,true,'footy picks a target');eq(r.footy,[2,true],'footy hits');
+  eq(r.soap,[true,true],'soap drops behind');eq(r.slip,[2,true,0],'soap slips');eq(r.lob,[true,true,0],'soap lobs');eq(r.bars,14,'soap limit');eq(r.choc,true,'chocolate boosts');
+  eq(r.can,[3,true],'soft drink blocks');eq(r.barge,[2,3],'soft drink barges');eq(r.flat,0,'soft drink runs out');eq(r.shoe,[true,3],'shoe clears a shot');eq(r.land,[0,0],'shoe lands');eq(r.roof,[true,0,true],'rides over a block');
+  eq(r.steal,[true,false,true],'balaclava steals');eq(r.miss,[false,3],'hidden karts are safe');eq(r.lost,true,'footy ignores hidden karts');eq(r.seen,0,'balaclava runs out');eq(r.clash,[0,3,3],'shots cancel');return errors
+ },
  async 'battle by touch'(b,s){
   const {page,errors}=await open(b,s,{context:phone});
   await page.evaluate(()=>{prefs.tilt=false;gameMode='battle';battle.arena=2;go('arenas')});await page.waitForTimeout(500);
   const press=async want=>{const spot=await page.evaluate(want=>{const b=canvas.getBoundingClientRect(),z=buttons[want<0?buttons.length+want:want];return [b.left+(z.x+z.w/2+wide)*b.width/(W+2*wide),b.top+(z.y+z.h/2)*b.height/H]},want);await page.touchscreen.tap(...spot)};
   await press(-1);await page.waitForFunction("state==='battle'");await page.evaluate(()=>{raceQuality.level=1;battle.ready=.05});
   await page.waitForFunction("battle.phase==='play'",null,{timeout:20000});await page.waitForFunction('battle.karts[0].v>60',null,{timeout:15000});
-  await page.evaluate(()=>{const c=battle.karts[0];c.item=16;c.hold=true;c.charges=2;c.rollT=c.spin=0;c.balloons=3;c.immune=3});
-  await page.touchscreen.tap(560,300);await page.waitForFunction('battle.karts[0].charges===1',null,{timeout:4000});
+  await page.evaluate(()=>{const c=battle.karts[0];battle.karts.slice(1).forEach(o=>{o.hold=false;o.delay=99});c.item=33;c.hold=true;c.charges=1;c.rollT=c.spin=c.boost=0;c.balloons=3;c.immune=3});
+  await page.touchscreen.tap(560,300);await page.waitForFunction('battle.karts[0].charges===0&&battle.karts[0].boost>0',null,{timeout:4000});
   await page.evaluate(async()=>{await new Promise(r=>requestAnimationFrame(r))});await press(await page.evaluate(()=>buttons.findIndex(z=>z.fn===battle.hold)));await page.waitForFunction("battle.phase==='pause'",null,{timeout:4000});
   await page.waitForTimeout(250);await press(0);await page.waitForFunction("battle.phase==='play'",null,{timeout:4000});
   return errors
