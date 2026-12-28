@@ -28,9 +28,10 @@ def game():
     page, n = re.subn(r'<script src="peerjs\.min\.js"></script>\s*', '', page)
     assert n == 1, 'PeerJS tag not found'
     for name in ('sound.js', 'art.js'):
-        code, tag = (ROOT / name).read_text(encoding='utf-8'), f'<script src="{name}"></script>'
-        assert page.count(tag) == 1 and '</script' not in code.lower(), name
-        page = page.replace(tag, '<script>' + code + '</script>')
+        code = (ROOT / name).read_text(encoding='utf-8')
+        tags = re.findall(rf'<script src="{re.escape(name)}(?:\?v=[\w.]+)?"></script>', page)
+        assert len(tags) == 1 and '</script' not in code.lower(), name
+        page = page.replace(tags[0], '<script>' + code + '</script>')
     assert not re.search(r'<script[^>]+src=|<link[^>]+href=', page), 'a file is still linked'
     # Syntax and methods that older Android TV WebViews don't have.
     modern = re.findall(r'\|\|=|&&=|\?\?=|\.findLast(?:Index)?\(|\.at\(|\.replaceAll\(|structuredClone|\.toSorted\(|Object\.hasOwn\(', re.sub(r'"[^"]{4000,}"', '""', page))
