@@ -63,8 +63,9 @@ def main():
             if hashlib.sha256(dex).hexdigest() != DEX:
                 sys.exit('The native code in the recovered 2.10 app has changed.')
             (t / 'classes.dex').write_bytes(dex)
-            for art in ('icon', 'banner'):
-                (t / f'res/drawable-xhdpi/{art}.png').write_bytes(z.read(f'res/drawable-xhdpi-v4/{art}.png'))
+            (t / 'res/drawable-xhdpi/icon.png').write_bytes(z.read('res/drawable-xhdpi-v4/icon.png'))
+        # The 2.10 banner has the wrong number on Harry's kart.
+        shutil.copy(HERE / 'banner.png', t / 'res/drawable-xhdpi/banner.png')
         run(tools / 'aapt', 'package', '-f', '-M', HERE / 'AndroidManifest.xml', '-S', t / 'res', '-A', t / 'assets', '-I', jar, '-F', t / 'base.apk')
         with zipfile.ZipFile(t / 'base.apk', 'a', zipfile.ZIP_DEFLATED) as z:
             z.write(t / 'classes.dex', 'classes.dex')

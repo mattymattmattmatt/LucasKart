@@ -4148,7 +4148,7 @@ function paintedKart(id,angle,pose,mirror=false,detail=2,breathe=0,reflected=fal
  function number(x,y,r){
  oval(x,y,r,r,'#fff5d8','#443940',.5);
  p.fillStyle='#262537';p.font='900 '+r*1.36+'px Arial';p.textAlign='center';
- digits(String(id===16?5:variant(id)>=6&&id===1?12:id+1),x,y+r*.49,r*1.65)
+ digits(String(raceNumber(id)),x,y+r*.49,r*1.65)
  }
  function trim(){
  curve('M-14 4 Q0 7 14 4 L13 6 Q0 9 -13 6Z',gradient(4,4,'#fff6db','#acb3be','#30303f'),edge,.5);
@@ -4183,7 +4183,7 @@ function paintedKart(id,angle,pose,mirror=false,detail=2,breathe=0,reflected=fal
  number(0,-1,4.65)
  }else{
  p.fillStyle=edge;p.fillRect(-5.7,-4,11.4,7.6);p.fillStyle=finish?'#fffae0':'#ffda80';p.fillRect(-5,-3.4,10,6.2);
- p.fillStyle=edge;p.font='900 6.4px Arial';p.textAlign='center';digits(String(id===16?5:variant(id)>=6&&id===1?12:id+1).padStart(2,'0'),0,2,9)
+ p.fillStyle=edge;p.font='900 6.4px Arial';p.textAlign='center';digits(String(raceNumber(id)).padStart(2,'0'),0,2,9)
  }
  for(let m of [-1,1]){
  roundel(10.1*m,-.6,3.55,3.5,rim,edge,.52);
@@ -6139,6 +6139,9 @@ function bessicaAge(){
  const n=story&&campaign===2?stage:min(14,books[2].cleared);
  return n<2?1:n<5?2:n<9?3:n<13?4:5
 }
+// The number on a kart. The players wear theirs in the story: Lu 7, Harry 12,
+// Bessica 5. Archie has the 2 that Harry's twelve leaves free.
+function raceNumber(id){return {1:12,11:2,16:5}[id]??id+1}
 function variant(id){
  if(id===17)return 7;
  if(story&&id===pick){
@@ -10051,8 +10054,9 @@ function coverCar(id){
   ring(0,0,17.7,17.7,pearl,edge,2);
   ring(0,0,15.3,15.3,null,shade,.87);
   if(blue)p.scale(-1,1);
-  p.fillStyle=edge;p.font='italic 1000 23px Arial,sans-serif';p.textAlign='center';
-  p.fillText(blue?'2':'7',0,8.2,23);p.restore()
+  const n=String(raceNumber(id)),z=n.length>1?20.5:23;
+  p.fillStyle=edge;p.font='italic 1000 '+z+'px Arial,sans-serif';p.textAlign='center';
+  p.fillText(n,n.length>1?-.9:0,z*.357,23);p.restore()
  });
  const arch=layer(()=>{
   path('M89 142Q86 116 109 108Q145 93 158 128L149 125C128 105 102 119 89 142Z',enamel(122,104,127,135),edge,2);
