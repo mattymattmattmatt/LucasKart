@@ -1,0 +1,416 @@
+[
+  [
+    "Drop punt",
+    "sound-generation",
+    {
+      "text": "One powerful Australian Rules football drop punt, close field microphone. The broad leather instep of a boot strikes a firmly inflated oval leather ball, a very solid deep hollow THUD with a tight leathery smack and fast low resonance. Single dry natural impact. Quiet background. No voices or music.",
+      "duration_seconds": 0.85,
+      "loop": false
+    }
+  ],
+  [
+    "Long kick",
+    "sound-generation",
+    {
+      "text": "Single heavy deep THUMP of a professional footballer booting an inflated leather rugby ball as hard as possible. Close mic on contact, punchy resonant bass body, short papery leather slap at the front. Isolated sports foley, one kick in silence.",
+      "duration_seconds": 0.78,
+      "loop": false
+    }
+  ],
+  [
+    "Set shot",
+    "sound-generation",
+    {
+      "text": "Single realistic Australian football kick impact on the sweet spot of a leather oval ball, satisfying hefty low midrange thock. Outside on a silent field, just one strong deep boot-on-ball thud, no reverb.",
+      "duration_seconds": 0.68,
+      "loop": false
+    }
+  ],
+  [
+    "Leather thump",
+    "sound-generation",
+    {
+      "text": "One loud punchy THUD of an inflated leather soccer ball being kicked hard. The dense deep whomp rings briefly through the pressurized ball. High quality field recording, up close, completely isolated in silence.",
+      "duration_seconds": 0.63,
+      "loop": false
+    }
+  ],
+  [
+    "Sweet spot",
+    "sound-generation",
+    {
+      "text": "Sports Foley. One audible deep resounding leather THOCK. Big full rich hollow bass note, a hard well inflated football struck very firmly on the side by a boot. Single sound effect isolated.",
+      "duration_seconds": 0.58,
+      "loop": false
+    }
+  ],
+  [
+    "Leather strike",
+    "sound-generation",
+    {
+      "text": "Single kick of a professional rugby ball. Thick heavy leather slap with a low rubbery thud from the air inside the ball vibrating for a split second, ultra clear outdoor sports foley from directly beside the boot.",
+      "duration_seconds": 0.6,
+      "loop": false
+    }
+  ],
+  [
+    "High mark",
+    "sound-generation",
+    {
+      "text": "One firm two-handed catch of a full size heavy leather football. Hands slap into the ball, dense cushioned thwap and soft grip creak. Close dry sports foley. Isolated.",
+      "duration_seconds": 0.62,
+      "loop": false
+    }
+  ],
+  [
+    "Spoil",
+    "sound-generation",
+    {
+      "text": "One fist punches a leather rugby ball away in midair, sharp knuckle slap on inflated taut leather with short punchy hollow thock. Close crisp isolated sports foley.",
+      "duration_seconds": 0.55,
+      "loop": false
+    }
+  ],
+  [
+    "Goal post",
+    "sound-generation",
+    {
+      "text": "One football hitting a hollow metal goalpost. A sharp heavy impact followed by a resonant metallic doink which decays quickly, outdoor sports foley, no crowd.",
+      "duration_seconds": 1.1,
+      "loop": false
+    }
+  ],
+  [
+    "Turf step",
+    "sound-generation",
+    {
+      "text": "One running boot planting firmly on grass, muffled thump with dry crisp grass tearing under the studded cleat. Isolated close mic football sports foley.",
+      "duration_seconds": 0.55,
+      "loop": false
+    }
+  ],
+  [
+    "Footy flight",
+    "sound-generation",
+    {
+      "text": "Single fast air rush as a spinning leather football flies past, quiet fluttering whoosh, fading into distance very quickly. Soft natural sports foley, isolated.",
+      "duration_seconds": 0.74,
+      "loop": false
+    }
+  ],
+  [
+    "Near miss",
+    "sound-generation",
+    {
+      "text": "Thousands of football fans together suddenly groan loudly OHHHH in disappointment at a near miss, fades quickly, realistic outdoor stadium crowd ambience. No commentary or music.",
+      "duration_seconds": 2.25,
+      "loop": false
+    }
+  ],
+  [
+    "Lions cheer",
+    "sound-generation",
+    {
+      "text": "Crowd abruptly erupts cheering an amazing goal in a packed Australian football stadium. Roar with high whoops and applause, exciting broadcast quality crowd sound, no music, no commentary.",
+      "duration_seconds": 3.25,
+      "loop": false
+    }
+  ],
+  [
+    "Mark applause",
+    "sound-generation",
+    {
+      "text": "Sudden lively round of applause, cheering and whistling from a grandstand of sports spectators after a spectacular catch. No music, no talking.",
+      "duration_seconds": 2.45,
+      "loop": false
+    }
+  ],
+  [
+    "Footy bounce",
+    "sound-generation",
+    {
+      "text": "One firm bounce of a leather Aussie rules oval football on turf. Deep hollow slightly uneven thonk, dry close sports foley, no other sounds.",
+      "duration_seconds": 0.52,
+      "loop": false
+    }
+  ],
+  [
+    "Basketball bounce",
+    "sound-generation",
+    {
+      "text": "A single resonant bounce of a basketball on asphalt outdoors, classic airy hollow rubbery basketball thump, close up dry sports foley. No other sounds.",
+      "duration_seconds": 0.58,
+      "loop": false
+    }
+  ],
+  [
+    "Race light",
+    "sound-generation",
+    {
+      "text": "One very short muted red race countdown beep like an actual circuit starting light. Warm rounded electronic bleep, crisp attack and short release. No music.",
+      "duration_seconds": 0.5,
+      "loop": false
+    }
+  ],
+  [
+    "Race launch",
+    "sound-generation",
+    {
+      "text": "Single short high green light start beep from a racing start gantry, bright resonant electronic signal, sharp attack with a short echo tail. No music.",
+      "duration_seconds": 0.76,
+      "loop": false
+    }
+  ],
+  [
+    "Power slide",
+    "sound-generation",
+    {
+      "text": "Short rising turbine chirp from a race car turbo reaching full charge, playful two note whistling sound with short air hiss, clean videogame cue.",
+      "duration_seconds": 0.73,
+      "loop": false
+    }
+  ],
+  [
+    "Wet tyres",
+    "sound-generation",
+    {
+      "text": "Kart tyres rushing on wet tarmac at speed with a steady fine spray of water hissing. Seamless, soft even continuous wet tyre spray. No engine, music or other noises.",
+      "duration_seconds": 3.4,
+      "loop": true
+    }
+  ],
+  [
+    "Off track",
+    "sound-generation",
+    {
+      "text": "Two wheels skimming across gravel shoulder, rapid gritty gravel pattering off rubber tyres at speed. Tight natural motorsport foley loop, no engine or music.",
+      "duration_seconds": 2.8,
+      "loop": true
+    }
+  ],
+  [
+    "Lap pass",
+    "sound-generation",
+    {
+      "text": "Bright concise double electronic chime as a race car crosses a lap timing sensor. Clear harmonious upward interval. Premium sports game notification.",
+      "duration_seconds": 0.78,
+      "loop": false
+    }
+  ],
+  [
+    "Flag finish",
+    "sound-generation",
+    {
+      "text": "A short triumphant rising three note brass flourish and a crisp flutter of fabric like a waving chequered flag. Compact racing game finish sting. No voices.",
+      "duration_seconds": 1.42,
+      "loop": false
+    }
+  ],
+  [
+    "Move cursor",
+    "sound-generation",
+    {
+      "text": "Very short clean tactile selection tick, smooth soft mechanical click with a tiny warm tonal tail for navigating a racing game interface. One gentle sound only.",
+      "duration_seconds": 0.5,
+      "loop": false
+    }
+  ],
+  [
+    "Confirm",
+    "sound-generation",
+    {
+      "text": "One compact polished arcade menu confirmation sound, crisp button click with two very quick upward rounded glass tones. Clean and confident.",
+      "duration_seconds": 0.55,
+      "loop": false
+    }
+  ],
+  [
+    "Star catch",
+    "sound-generation",
+    {
+      "text": "Brilliant collectible gold star pickup. One playful upward cascade of sparkling tiny glass bell tones, short, sweet and clear video game foley.",
+      "duration_seconds": 0.77,
+      "loop": false
+    }
+  ],
+  [
+    "Shield parry",
+    "sound-generation",
+    {
+      "text": "Single ricochet off a racing game force shield, brief glassy ping and thick elastic rebound. Crystal clear, short futuristic effect.",
+      "duration_seconds": 0.68,
+      "loop": false
+    }
+  ],
+  [
+    "Disc ricochet",
+    "sound-generation",
+    {
+      "text": "Fast plastic flying disc ricochets off the track barrier with a short springy clack and a whistling zing, isolated arcade game sound.",
+      "duration_seconds": 0.57,
+      "loop": false
+    }
+  ],
+  [
+    "Boot leather",
+    "sound-generation",
+    {
+      "text": "Close-up on a soccer player striking a football. Cleat hits the thick leather with a loud crisp heavy knock and softer outdoor field decay. Field recording of a single kick on a quiet pitch. No music.",
+      "duration_seconds": 1.3,
+      "loop": false
+    }
+  ],
+  [
+    "Kick off",
+    "sound-generation",
+    {
+      "text": "A powerful punt of an NFL football, loud rich percussive midrange whack of the shoe connecting, outdoors. Single athletic kick, close field recorder, no voices or crowd.",
+      "duration_seconds": 1.25,
+      "loop": false
+    }
+  ],
+  [
+    "Stadium strike",
+    "sound-generation",
+    {
+      "text": "Foley of one solid whump of kicking a full leather sports ball hard on a grass pitch. Big tight skin snap, punchy midrange, organic woody knock, no music.",
+      "duration_seconds": 1.14,
+      "loop": false
+    }
+  ],
+  [
+    "Post ring",
+    "sound-generation",
+    {
+      "text": "Bright resonant metallic CLANGGGG with long decay from hitting an upright hollow aluminium pole with a mallet. One clean metallic note ringing outdoors.",
+      "duration_seconds": 1.58,
+      "loop": false
+    }
+  ],
+  [
+    "Grass run",
+    "sound-generation",
+    {
+      "text": "Several rapidly running heavy football cleat footsteps on a grassy pitch. Close and clear outdoor sports field recording. Only running footsteps on grass.",
+      "duration_seconds": 1.75,
+      "loop": false
+    }
+  ],
+  [
+    "Bounce court",
+    "sound-generation",
+    {
+      "text": "Realistic rhythmic basketball dribbling on a hardwood court, sharp hollow rubber bounces. Close dry sound effect. No music or people.",
+      "duration_seconds": 1.85,
+      "loop": false
+    }
+  ],
+  [
+    "Bounce field",
+    "sound-generation",
+    {
+      "text": "A leather football takes two quick successive uneven bounces on short grass. Medium pitched hollow knocks, clearly audible resonant pap pap, no music.",
+      "duration_seconds": 1.54,
+      "loop": false
+    }
+  ],
+  [
+    "Crosswind",
+    "sound-generation",
+    {
+      "text": "Soft airy steady breeze rushing past on a windy open football pitch, the smooth low rustle of wind through grass. Clean continuous soft wind. No other sounds.",
+      "duration_seconds": 3.5,
+      "loop": true
+    }
+  ],
+  [
+    "AI online",
+    "sound-generation",
+    {
+      "text": "Compact futuristic computer calculating sound. Short ascending sequence of soft clean digital blips and a satisfying low confirmation pulse. Polished game foley. No voice or music.",
+      "duration_seconds": 0.77,
+      "loop": false
+    }
+  ],
+  [
+    "Sun guard",
+    "sound-generation",
+    {
+      "text": "Shield activation, one soft glassy shimmering crystalline chord with a warm resonant low hum, flickering gently away like sun rays. Short fantasy game sound effect.",
+      "duration_seconds": 0.94,
+      "loop": false
+    }
+  ],
+  [
+    "Rocket burst",
+    "sound-generation",
+    {
+      "text": "Tiny race rocket ignition. Snappy fwoomp into powerful compact roaring jet thrust with a quick tail off. No music.",
+      "duration_seconds": 1.15,
+      "loop": false
+    }
+  ],
+  [
+    "Cartwheel",
+    "sound-generation",
+    {
+      "text": "Three quick consecutive soft rhythmic tumbling swishes of air from the somersault of a gymnast, light and playful. Clean crisp game effect.",
+      "duration_seconds": 0.88,
+      "loop": false
+    }
+  ],
+  [
+    "Netball",
+    "sound-generation",
+    {
+      "text": "One tight powerful chest pass of a firm textured rubber netball caught in two hands. Hard hollow ball contact and dry palms slap. Clear indoor sports closeup sound.",
+      "duration_seconds": 0.68,
+      "loop": false
+    }
+  ],
+  [
+    "Oil drop",
+    "sound-generation",
+    {
+      "text": "Short thick glug of liquid oil splurting and splattering onto asphalt. One playful wet bubbling plop. Close isolated foley.",
+      "duration_seconds": 0.81,
+      "loop": false
+    }
+  ],
+  [
+    "Vacuum",
+    "sound-generation",
+    {
+      "text": "Compact science fiction magnetic tractor beam pulling metal coins in. Short rising reverse suction rush with an electric whir and tiny metallic tinkling tail. Game foley.",
+      "duration_seconds": 0.96,
+      "loop": false
+    }
+  ],
+  [
+    "Lion call",
+    "sound-generation",
+    {
+      "text": "Quick mighty real male lion roar. Single short deep guttural growl and forceful burst, iconic powerful big cat. Natural clear isolated audio, no music.",
+      "duration_seconds": 1.55,
+      "loop": false
+    }
+  ],
+  [
+    "Surf break",
+    "sound-generation",
+    {
+      "text": "Wheel hitting shallow water at speed with one big realistic spraying splash that falls away fast. Outdoor sport sound, no engine, isolated.",
+      "duration_seconds": 1.05,
+      "loop": false
+    }
+  ],
+  [
+    "Lift off",
+    "sound-generation",
+    {
+      "text": "Fast whoosh of air rushing upward then fading softly, short sound effect of a light vehicle launching into a big jump on a ramp, no music.",
+      "duration_seconds": 0.86,
+      "loop": false
+    }
+  ]
+]

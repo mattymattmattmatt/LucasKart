@@ -1,0 +1,18 @@
+[
+  {"id": "guest_01", "display_name": "Matty", "relationship": "Uncle"},
+  {"id": "guest_02", "display_name": "Harry", "relationship": "Brother"},
+  {"id": "guest_03", "display_name": "Dad", "relationship": "Dad"},
+  {"id": "guest_04", "display_name": "Grandpa", "relationship": "Grandpa"},
+  {"id": "guest_05", "display_name": "Grandma", "relationship": "Grandma"},
+  {"id": "guest_06", "display_name": "Mum", "relationship": "Mum"},
+  {"id": "lu", "display_name": "Lu", "relationship": "Detective"},
+  {"id": "guest_08", "display_name": "Didz", "relationship": "Uncle"},
+  {"id": "guest_09", "display_name": "Nina", "relationship": "Aunty"},
+  {"id": "guest_10", "display_name": "Tahlia", "relationship": "Aunty"},
+  {"id": "guest_11", "display_name": "Danny", "relationship": "Uncle"},
+  {"id": "guest_12", "display_name": "Archie", "relationship": "Cousin"},
+  {"id": "guest_13", "display_name": "Charlie", "relationship": "Cousin"},
+  {"id": "guest_14", "display_name": "Anna", "relationship": "Cousin"},
+  {"id": "guest_15", "display_name": "Mikayla", "relationship": "Cousin"},
+  {"id": "guest_16", "display_name": "Leila", "relationship": "Cousin"}
+]

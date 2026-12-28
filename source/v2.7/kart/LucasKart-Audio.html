@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; media-src blob:; base-uri 'none'; form-action 'none'">
+<title>LucasKart • Audio studio</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:510px;padding:24px 16px 44px;background:radial-gradient(ellipse at 100% 0,#16405a,transparent 48%),#0c1424;color:#f4fbff;font:16px/1.45 system-ui;color-scheme:dark}
+header{display:flex;align-items:center;justify-content:space-between}b{font:bold italic 26px Arial;letter-spacing:-1px;text-transform:uppercase}span{color:#ffd455}small{color:#70e9da;font-weight:800;letter-spacing:2px;font-size:11px}
+section,article{background:#162339;border:1px solid #314461;border-radius:18px;padding:16px;margin:15px 0}
+input,textarea,select,button,a{font:inherit;padding:12px;border-radius:10px;width:100%;background:#0c1728;border:1px solid #43546e;color:inherit;min-width:0}
+button,a{font-weight:700;cursor:pointer;text-decoration:none;text-align:center;display:block}button:disabled{opacity:.45}#make{background:#ffce48;color:#171b29;border:none}a{background:#71e5cd;color:#102433}
+label,h2{display:block;font-size:15px;font-weight:700;margin:0 0 7px}p{font-size:14px;color:#becee1;margin:9px 0 0}div{display:flex;gap:8px}#clear{width:auto}textarea{resize:vertical;display:block;margin-bottom:14px}select{margin-bottom:14px}audio{width:100%;margin:5px 0 12px}#status{color:#ffdc83}h1{font-size:24px;letter-spacing:-.6px;margin-bottom:0}#takes:empty{display:none}
+</style>
+<header><b>Lucas<span>Kart</span></b><small>AUDIO STUDIO</small></header>
+<h1>Make the full soundtrack</h1>
+<p>15 race themes, the main menu and 9 sound effects. Up to 16 minutes of music and 28 seconds of effects. This uses ElevenLabs credits.</p>
+<section>
+<label for="key">Restricted ElevenLabs API key</label>
+<input id="key" type="password" placeholder="Paste key here" autocomplete="off" autocapitalize="none" spellcheck="false">
+<p>Allow Music and Sound Effects. If History Read is enabled, the worker checks for an exact Encounter Bay match first. The private cloud worker holds your key in memory for this run and sends it only to ElevenLabs. Decline any browser offer to save it.</p>
+<br><button id="make" disabled>Start full pack</button>
+<progress id="meter" max="25" value="0" style="width:100%;margin-top:20px;accent-color:#70e9da"></progress>
+<p role="status" id="status">Connecting…</p>
+<button id="stop" hidden style="display:none;margin-top:14px">Stop after current take</button>
+</section>
+<p>Audio goes directly to the LucasKart workspace. Keep this page open while generating. If the cloud computer sleeps, reopen this page and resume the missing takes.</p>
+<script>
+const key=document.querySelector('#key'),btn=document.querySelector('#make'),msg=document.querySelector('#status'),stopButton=document.querySelector('#stop')
+let sending=false
+async function check(){
+ try{
+ const r=await fetch('/progress',{cache:'no-store'})
+ const {done,running,detail,network}=await r.json()
+ document.querySelector('#meter').value=done
+ msg.textContent=done+' / 25  ·  '+detail
+ key.disabled=btn.disabled=network!=='ready'||running||done===25||sending
+ btn.textContent=network!=='ready'?'Checking connection…':running?'Generating…':done===25?'Saved to workspace':done?'Resume missing takes':'Start full pack'
+ stopButton.hidden=!running
+ stopButton.style.display=running?'block':'none'
+ }catch{key.disabled=btn.disabled=true;msg.textContent='Waiting for the workspace to wake up…'}
+}
+async function send(path){
+ if(sending)return
+ if(path==='start'&&!key.value.trim()){key.focus();return}
+ sending=btn.disabled=true
+ try{
+ const request=fetch('/'+path,{method:'POST',headers:{'Content-Type':'application/json','X-LucasKart':'audio'},body:JSON.stringify({key:key.value.trim()}),redirect:'error'})
+ key.value=''
+ if(!(await request).ok)throw Error()
+ }catch{msg.textContent='Could not start request. Check connection.'}
+ finally{sending=false;await check()}
+}
+btn.onclick=()=>send('start')
+stopButton.onclick=()=>send('stop')
+window.onpagehide=()=>{key.value=''}
+check();setInterval(check,3500)
+</script></html>

@@ -1,0 +1,227 @@
+[
+  [
+    "Encounter Bay",
+    "music",
+    {
+      "prompt": "112 BPM coastal breakbeat, rounded bass, sunlit electric piano, muted guitar skipping across the beat. Original instrumental kart racing groove. Start on beat one, evolve subtly, return to the opening pulse for a loop. Leave room for engine sounds. No vocals, big drops or fade.",
+      "music_length_ms": 60000,
+      "force_instrumental": true
+    }
+  ],
+  [
+    "Adelaide Hills",
+    "music",
+    {
+      "prompt": "122 BPM winding indie dance, picked guitar and warm rolling toms, rising bass line. Original instrumental kart racing groove. Start on beat one, evolve subtly, return to the opening pulse for a loop. Leave room for engine sounds. No vocals, big drops or fade.",
+      "music_length_ms": 60000,
+      "force_instrumental": true
+    }
+  ],
+  [
+    "Lockleys",
+    "music",
+    {
+      "prompt": "116 BPM liquid garage, airy chords, syncopated bass and river-like ripples of delay. Original instrumental kart racing groove. Start on beat one, evolve subtly, return to the opening pulse for a loop. Leave room for engine sounds. No vocals, big drops or fade.",
+      "music_length_ms": 60000,
+      "force_instrumental": true
+    }
+  ],
+  [
+    "Granite Island",
+    "music",
+    {
+      "prompt": "105 BPM dusty broken beat, wooden percussion, mellow jazz guitar and salt-air ambience. Original instrumental kart racing groove. Start on beat one, evolve subtly, return to the opening pulse for a loop. Leave room for engine sounds. No vocals, big drops or fade.",
+      "music_length_ms": 60000,
+      "force_instrumental": true
+    }
+  ],
+  [
+    "Hahndorf",
+    "music",
+    {
+      "prompt": "124 BPM driving acoustic funk, clipped strings, brushed snare, deep electric bass. Original instrumental kart racing groove. Start on beat one, evolve subtly, return to the opening pulse for a loop. Leave room for engine sounds. No vocals, big drops or fade.",
+      "music_length_ms": 60000,
+      "force_instrumental": true
+    }
+  ],
+  [
+    "Coorong",
+    "music",
+    {
+      "prompt": "128 BPM spacious organic house, gliding pads, distant glass mallets and hand percussion. Original instrumental kart racing groove. Start on beat one, evolve subtly, return to the opening pulse for a loop. Leave room for engine sounds. No vocals, big drops or fade.",
+      "music_length_ms": 60000,
+      "force_instrumental": true
+    }
+  ],
+  [
+    "Port Adelaide",
+    "music",
+    {
+      "prompt": "114 BPM industrial dub groove, metallic taps, deep pocket drums and gritty bass guitar. Original instrumental kart racing groove. Start on beat one, evolve subtly, return to the opening pulse for a loop. Leave room for engine sounds. No vocals, big drops or fade.",
+      "music_length_ms": 60000,
+      "force_instrumental": true
+    }
+  ],
+  [
+    "Glenelg",
+    "music",
+    {
+      "prompt": "120 BPM sunset disco, palm-muted guitar, lush strings and elastic bass. Original instrumental kart racing groove. Start on beat one, evolve subtly, return to the opening pulse for a loop. Leave room for engine sounds. No vocals, big drops or fade.",
+      "music_length_ms": 60000,
+      "force_instrumental": true
+    }
+  ],
+  [
+    "Botanic Park",
+    "music",
+    {
+      "prompt": "126 BPM forest electronica, softly plucked harp, shuffling percussion and warm sub bass. Original instrumental kart racing groove. Start on beat one, evolve subtly, return to the opening pulse for a loop. Leave room for engine sounds. No vocals, big drops or fade.",
+      "music_length_ms": 60000,
+      "force_instrumental": true
+    }
+  ],
+  [
+    "Adelaide City",
+    "music",
+    {
+      "prompt": "132 BPM night drive, dark analog synths, tight garage drums and neon electric piano. Original instrumental kart racing groove. Start on beat one, evolve subtly, return to the opening pulse for a loop. Leave room for engine sounds. No vocals, big drops or fade.",
+      "music_length_ms": 60000,
+      "force_instrumental": true
+    }
+  ],
+  [
+    "Central Market",
+    "music",
+    {
+      "prompt": "118 BPM percussive funk, hand drums, bustling syncopation and clean guitar licks. Original instrumental kart racing groove. Start on beat one, evolve subtly, return to the opening pulse for a loop. Leave room for engine sounds. No vocals, big drops or fade.",
+      "music_length_ms": 60000,
+      "force_instrumental": true
+    }
+  ],
+  [
+    "Semaphore",
+    "music",
+    {
+      "prompt": "128 BPM breezy house, sampled piano chords, soft vinyl percussion and a buoyant bass groove. Original instrumental kart racing groove. Start on beat one, evolve subtly, return to the opening pulse for a loop. Leave room for engine sounds. No vocals, big drops or fade.",
+      "music_length_ms": 60000,
+      "force_instrumental": true
+    }
+  ],
+  [
+    "Murray Bridge",
+    "music",
+    {
+      "prompt": "136 BPM flowing breaks, echo guitar, wide atmospheric pads, skipping bass. Original instrumental kart racing groove. Start on beat one, evolve subtly, return to the opening pulse for a loop. Leave room for engine sounds. No vocals, big drops or fade.",
+      "music_length_ms": 60000,
+      "force_instrumental": true
+    }
+  ],
+  [
+    "West Lakes",
+    "music",
+    {
+      "prompt": "124 BPM deep melodic house, glassy reflections, pulsing bass, restrained tension. Original instrumental kart racing groove. Start on beat one, evolve subtly, return to the opening pulse for a loop. Leave room for engine sounds. No vocals, big drops or fade.",
+      "music_length_ms": 60000,
+      "force_instrumental": true
+    }
+  ],
+  [
+    "Adelaide Oval",
+    "music",
+    {
+      "prompt": "140 BPM cinematic breakbeat finale, live stadium drums, surging strings, triumphant bass ostinato. Original instrumental kart racing groove. Start on beat one, evolve subtly, return to the opening pulse for a loop. Leave room for engine sounds. No vocals, big drops or fade.",
+      "music_length_ms": 60000,
+      "force_instrumental": true
+    }
+  ],
+  [
+    "Main menu",
+    "music",
+    {
+      "prompt": "92 BPM mellow instrumental hip hop, relaxed drums, soft keys and a memorable three-note guitar motif. Original instrumental kart racing groove. Start on beat one, evolve subtly, return to the opening pulse for a loop. Leave room for engine sounds. No vocals, big drops or fade.",
+      "music_length_ms": 60000,
+      "force_instrumental": true
+    }
+  ],
+  [
+    "Coin",
+    "sound-generation",
+    {
+      "text": "A single quick gold coin pickup, two silky pitched metal ticks ascending, short clean decay. Isolated game sound, no music or speech.",
+      "duration_seconds": 1,
+      "loop": false
+    }
+  ],
+  [
+    "Engine idle",
+    "sound-generation",
+    {
+      "text": "Steady small four-stroke racing kart motor idling close to the driver, textured low rumble, constant RPM. Isolated game sound, no music or speech.",
+      "duration_seconds": 5,
+      "loop": true
+    }
+  ],
+  [
+    "Engine race",
+    "sound-generation",
+    {
+      "text": "Steady fast four-stroke kart motor under load, rich low mechanical purr, constant RPM, soft highs. Isolated game sound, no music or speech.",
+      "duration_seconds": 5,
+      "loop": true
+    }
+  ],
+  [
+    "Drift",
+    "sound-generation",
+    {
+      "text": "Rubber kart tyres sliding across dry asphalt, gritty hiss with gentle squeal. Isolated game sound, no music or speech.",
+      "duration_seconds": 2,
+      "loop": true
+    }
+  ],
+  [
+    "Boost",
+    "sound-generation",
+    {
+      "text": "Turbo intake clicks then a short punchy rush of compressed air surging past. Isolated game sound, no music or speech.",
+      "duration_seconds": 1.5,
+      "loop": false
+    }
+  ],
+  [
+    "Footy",
+    "sound-generation",
+    {
+      "text": "Boot thumps into a leather oval football, followed by a tight spinning whoosh. Isolated game sound, no music or speech.",
+      "duration_seconds": 1,
+      "loop": false
+    }
+  ],
+  [
+    "Impact",
+    "sound-generation",
+    {
+      "text": "Two rubber kart bumpers collide with a solid low thump and a brief metal rattle. Isolated game sound, no music or speech.",
+      "duration_seconds": 1,
+      "loop": false
+    }
+  ],
+  [
+    "Crowd",
+    "sound-generation",
+    {
+      "text": "Distant rolling cheers in a packed outdoor Australian football stadium, no distinct words. Isolated game sound, no music or speech.",
+      "duration_seconds": 8,
+      "loop": true
+    }
+  ],
+  [
+    "Final siren",
+    "sound-generation",
+    {
+      "text": "Single authentic Australian rules football stadium siren with short outdoor echo. Isolated game sound, no music or speech.",
+      "duration_seconds": 3,
+      "loop": false
+    }
+  ]
+]

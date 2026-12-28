@@ -1,0 +1,506 @@
+[
+  [
+    "Breakwater Run",
+    "music",
+    {
+      "prompt": "128 BPM coastal breakbeat. Surf guitar answers a clipped electric piano motif over syncopated live bass. Switch to half-time guitar harmonics for four bars before the drums return. Original instrumental for a kart racing game. Enter on the downbeat. Match the opening groove at the end for looping. No vocals, sound effects or fade.",
+      "music_length_ms": 60000,
+      "force_instrumental": true
+    }
+  ],
+  [
+    "Switchback",
+    "music",
+    {
+      "prompt": "132 BPM rally funk. A climbing baritone guitar riff, Hammond swells and rolling tom fills. Trade two bars of guitar against two bars of organ, with a sharp snare backbeat. Original instrumental for a kart racing game. Enter on the downbeat. Match the opening groove at the end for looping. No vocals, sound effects or fade.",
+      "music_length_ms": 60000,
+      "force_instrumental": true
+    }
+  ],
+  [
+    "Runway Lights",
+    "music",
+    {
+      "prompt": "160 BPM liquid drum and bass. Crisp ghost snares, warm electric bass and a spacious analogue arpeggio. Open out into wide suspended strings in the second half. Original instrumental for a kart racing game. Enter on the downbeat. Match the opening groove at the end for looping. No vocals, sound effects or fade.",
+      "music_length_ms": 60000,
+      "force_instrumental": true
+    }
+  ],
+  [
+    "Market Rush",
+    "music",
+    {
+      "prompt": "120 BPM street festival groove. Interlocking hand percussion, upright piano montuno and punchy muted brass replies. Break down to syncopated bass and rim shots halfway through. Original instrumental for a kart racing game. Enter on the downbeat. Match the opening groove at the end for looping. No vocals, sound effects or fade.",
+      "music_length_ms": 60000,
+      "force_instrumental": true
+    }
+  ],
+  [
+    "Violet Current",
+    "music",
+    {
+      "prompt": "136 BPM night race. Skipping two-step drums, rubbery low synth, glassy chord stabs and spacious plucked lead. Let the beat accelerate in feel with double-time hats. Original instrumental for a kart racing game. Enter on the downbeat. Match the opening groove at the end for looping. No vocals, sound effects or fade.",
+      "music_length_ms": 60000,
+      "force_instrumental": true
+    }
+  ],
+  [
+    "One More Straight",
+    "music",
+    {
+      "prompt": "144 BPM stadium sprint. Tight live drums, pulsing bass guitar and a twin electric guitar melody. A rising string counterline takes over towards the finish. Triumphant but restrained. Original instrumental for a kart racing game. Enter on the downbeat. Match the opening groove at the end for looping. No vocals, sound effects or fade.",
+      "music_length_ms": 60000,
+      "force_instrumental": true
+    }
+  ],
+  [
+    "Off the Leash",
+    "music",
+    {
+      "prompt": "124 BPM playful backyard chase. Pizzicato strings, muted electric guitar, brushed snare and upright bass. Organ takes a playful solo over a tumbling bass variation. Original instrumental for a kart racing game. Enter on the downbeat. Match the opening groove at the end for looping. No vocals, sound effects or fade.",
+      "music_length_ms": 60000,
+      "force_instrumental": true
+    }
+  ],
+  [
+    "Under the Bonnet",
+    "music",
+    {
+      "prompt": "96 BPM workshop instrumental. Lo-fi funk, soft analogue bass, metallic rim taps, Wurlitzer and understated jazz guitar, with a relaxed second chord progression. Leave space for tools. Original instrumental for a kart racing game. Enter on the downbeat. Match the opening groove at the end for looping. No vocals, sound effects or fade.",
+      "music_length_ms": 60000,
+      "force_instrumental": true
+    }
+  ],
+  [
+    "Sunday Drive",
+    "music",
+    {
+      "prompt": "88 BPM warm family road trip. Fingerpicked acoustic guitar, brushed drums and a wistful descending piano phrase. A cello picks up the tune, with plenty of room for reading dialogue. Original instrumental for a kart racing game. Enter on the downbeat. Match the opening groove at the end for looping. No vocals, sound effects or fade.",
+      "music_length_ms": 60000,
+      "force_instrumental": true
+    }
+  ],
+  [
+    "Lap of Honour",
+    "music",
+    {
+      "prompt": "120 BPM victory groove. A bold three-note ascending horn call, stomping drums and then a mellow funk bass groove with short horn responses. Make the first two seconds feel like a win. Original instrumental for a kart racing game. Enter on the downbeat. Match the opening groove at the end for looping. No vocals, sound effects or fade.",
+      "music_length_ms": 32000,
+      "force_instrumental": true
+    }
+  ],
+  [
+    "Back on the Grid",
+    "music",
+    {
+      "prompt": "105 BPM optimistic rematch. Start with two soft, descending mallet notes answered by an upward guitar lick. Keep a relaxed pocket with muted drums and warm keys. Original instrumental for a kart racing game. Enter on the downbeat. Match the opening groove at the end for looping. No vocals, sound effects or fade.",
+      "music_length_ms": 32000,
+      "force_instrumental": true
+    }
+  ],
+  [
+    "Three Jumpers",
+    "music",
+    {
+      "prompt": "96 BPM family credits theme. Start with three rising piano notes, pass the tune from piano to acoustic guitar to a warm string section, then return to piano. Earnest, understated Australian summer evening. Original instrumental for a kart racing game. Enter on the downbeat. Match the opening groove at the end for looping. No vocals, sound effects or fade.",
+      "music_length_ms": 90000,
+      "force_instrumental": true
+    }
+  ],
+  [
+    "Coin glass",
+    "sound-generation",
+    {
+      "text": "Single gold coin picked up, clear glassy high ping, fast delicate decay. Isolated game effect, immediate onset and clean tail. No speech or music.",
+      "duration_seconds": 0.55,
+      "loop": false
+    }
+  ],
+  [
+    "Coin brass",
+    "sound-generation",
+    {
+      "text": "One small solid brass coin lands on another with a bright rounded chink. Isolated game effect, immediate onset and clean tail. No speech or music.",
+      "duration_seconds": 0.55,
+      "loop": false
+    }
+  ],
+  [
+    "Coin wood",
+    "sound-generation",
+    {
+      "text": "A single coin drops onto hardwood, woody tick under a short high glint. Isolated game effect, immediate onset and clean tail. No speech or music.",
+      "duration_seconds": 0.55,
+      "loop": false
+    }
+  ],
+  [
+    "Hoop pass",
+    "sound-generation",
+    {
+      "text": "Whizz through a glowing energy hoop, quick airy rising whistle with a clear bell at the apex. Isolated game effect, immediate onset and clean tail. No speech or music.",
+      "duration_seconds": 0.65,
+      "loop": false
+    }
+  ],
+  [
+    "Chain complete",
+    "sound-generation",
+    {
+      "text": "Fast ascending cascade of six crystal notes in a major chord resolving into a soft gleam. Isolated game effect, immediate onset and clean tail. No speech or music.",
+      "duration_seconds": 1.15,
+      "loop": false
+    }
+  ],
+  [
+    "Turbo spool",
+    "sound-generation",
+    {
+      "text": "Short turbocharger intake gulp into a punchy rising kart engine surge. Isolated game effect, immediate onset and clean tail. No speech or music.",
+      "duration_seconds": 1.3,
+      "loop": false
+    }
+  ],
+  [
+    "Turbo vent",
+    "sound-generation",
+    {
+      "text": "Compressed air snaps open, deep thrust with a bright short turbine whine. Isolated game effect, immediate onset and clean tail. No speech or music.",
+      "duration_seconds": 1.2,
+      "loop": false
+    }
+  ],
+  [
+    "Metal tap",
+    "sound-generation",
+    {
+      "text": "Small thin metal bumper taps a guard rail once, light rattle, understated contact. Isolated game effect, immediate onset and clean tail. No speech or music.",
+      "duration_seconds": 0.65,
+      "loop": false
+    }
+  ],
+  [
+    "Rubber brush",
+    "sound-generation",
+    {
+      "text": "Rubber tyre brushes and bumps another tyre, brief soft scrape with a muted thump. Isolated game effect, immediate onset and clean tail. No speech or music.",
+      "duration_seconds": 0.6,
+      "loop": false
+    }
+  ],
+  [
+    "Crystal pop",
+    "sound-generation",
+    {
+      "text": "A magical protective bubble pops into tiny tinkling crystals. Isolated game effect, immediate onset and clean tail. No speech or music.",
+      "duration_seconds": 0.7,
+      "loop": false
+    }
+  ],
+  [
+    "Socket lock",
+    "sound-generation",
+    {
+      "text": "Short series of precise socket wrench clicks ending with a solid locking clunk. Isolated game effect, immediate onset and clean tail. No speech or music.",
+      "duration_seconds": 0.85,
+      "loop": false
+    }
+  ],
+  [
+    "Part select",
+    "sound-generation",
+    {
+      "text": "One small mechanical spring switch clicks into position with a tight double tick. Isolated game effect, immediate onset and clean tail. No speech or music.",
+      "duration_seconds": 0.5,
+      "loop": false
+    }
+  ],
+  [
+    "Bin day",
+    "sound-generation",
+    {
+      "text": "Plastic wheelie bin lid bouncing twice with hollow rattles as the wheels clatter. Isolated game effect, immediate onset and clean tail. No speech or music.",
+      "duration_seconds": 1.1,
+      "loop": false
+    }
+  ],
+  [
+    "Cake splat",
+    "sound-generation",
+    {
+      "text": "A dollop of thick icing landing with a soft slap and a sticky squish. Isolated game effect, immediate onset and clean tail. No speech or music.",
+      "duration_seconds": 0.8,
+      "loop": false
+    }
+  ],
+  [
+    "Nugget storm",
+    "sound-generation",
+    {
+      "text": "Quick spray of tiny crunchy crumbs, three fluttering dry pops in a row. Isolated game effect, immediate onset and clean tail. No speech or music.",
+      "duration_seconds": 0.85,
+      "loop": false
+    }
+  ],
+  [
+    "Ribbon whip",
+    "sound-generation",
+    {
+      "text": "Paper unfurls in a hurry with a silky ribbon swish and tight snap. Isolated game effect, immediate onset and clean tail. No speech or music.",
+      "duration_seconds": 0.9,
+      "loop": false
+    }
+  ],
+  [
+    "Big bounce",
+    "sound-generation",
+    {
+      "text": "Two very quick basketball bounces on a hard court, resonant rubber thumps. Isolated game effect, immediate onset and clean tail. No speech or music.",
+      "duration_seconds": 0.85,
+      "loop": false
+    }
+  ],
+  [
+    "Energy wave",
+    "sound-generation",
+    {
+      "text": "Short deep electric pulse radiating outwards with a crisp sparkling tail. Isolated game effect, immediate onset and clean tail. No speech or music.",
+      "duration_seconds": 1.05,
+      "loop": false
+    }
+  ],
+  [
+    "Spin pass",
+    "sound-generation",
+    {
+      "text": "A plastic flying disc whips past with a fast fluttering whistle. Isolated game effect, immediate onset and clean tail. No speech or music.",
+      "duration_seconds": 0.75,
+      "loop": false
+    }
+  ],
+  [
+    "Kart pass",
+    "sound-generation",
+    {
+      "text": "Small racing kart passes very close at speed, quick Doppler engine pitch drop and rushing air. Isolated game effect, immediate onset and clean tail. No speech or music.",
+      "duration_seconds": 1.25,
+      "loop": false
+    }
+  ],
+  [
+    "Suspension",
+    "sound-generation",
+    {
+      "text": "Small kart lands on four rubber tyres after a jump, cushioned thump with a short spring rebound. Isolated game effect, immediate onset and clean tail. No speech or music.",
+      "duration_seconds": 0.8,
+      "loop": false
+    }
+  ],
+  [
+    "Item reveal",
+    "sound-generation",
+    {
+      "text": "Prize capsule clicks open with a tight three note wooden mallet flourish. Isolated game effect, immediate onset and clean tail. No speech or music.",
+      "duration_seconds": 0.8,
+      "loop": false
+    }
+  ],
+  [
+    "Shuffle",
+    "sound-generation",
+    {
+      "text": "Fast spinning prize wheel, tiny flapping plastic clicks slow into a single stop. Isolated game effect, immediate onset and clean tail. No speech or music.",
+      "duration_seconds": 0.65,
+      "loop": false
+    }
+  ],
+  [
+    "Lap crowd",
+    "sound-generation",
+    {
+      "text": "One short swell of a large outdoor Australian football crowd cheering and clapping, no distinct words or commentary. Isolated game effect, immediate onset and clean tail. No speech or music.",
+      "duration_seconds": 2.4,
+      "loop": false
+    }
+  ],
+  [
+    "Foreshore",
+    "sound-generation",
+    {
+      "text": "One small breaking ocean wave and the receding fizz of surf on a sandy beach, natural Australian coastal ambience. Isolated recording, clean tail. No music or speech.",
+      "duration_seconds": 3.5,
+      "loop": false
+    }
+  ],
+  [
+    "Silver gulls",
+    "sound-generation",
+    {
+      "text": "Two silver gulls call to one another in flight near a jetty, with a hint of ocean far below. Isolated recording, clean tail. No music or speech.",
+      "duration_seconds": 2.5,
+      "loop": false
+    }
+  ],
+  [
+    "Magpie",
+    "sound-generation",
+    {
+      "text": "A single Australian magpie warbling a rich lilting flute-like morning call among gum trees. Isolated recording, clean tail. No music or speech.",
+      "duration_seconds": 3,
+      "loop": false
+    }
+  ],
+  [
+    "Airport bend",
+    "sound-generation",
+    {
+      "text": "Passenger jet sweeps overhead at a distance on approach to land, smooth Doppler turbine sweep fades into the distance. Isolated recording, clean tail. No music or speech.",
+      "duration_seconds": 4,
+      "loop": false
+    }
+  ],
+  [
+    "Tram bell",
+    "sound-generation",
+    {
+      "text": "Two brisk dings of an Australian street tram bell with a faint roll of wheels beneath. Isolated recording, clean tail. No music or speech.",
+      "duration_seconds": 2,
+      "loop": false
+    }
+  ],
+  [
+    "Ship horn",
+    "sound-generation",
+    {
+      "text": "Brief resonant ship horn from a harbour tug across the water, deep mellow brass with a soft echo. Isolated recording, clean tail. No music or speech.",
+      "duration_seconds": 2.8,
+      "loop": false
+    }
+  ],
+  [
+    "Market arcade",
+    "sound-generation",
+    {
+      "text": "Passing a lively busy produce market, diffuse hubbub and wooden fruit crates being stacked, no intelligible voices. Isolated recording, clean tail. No music or speech.",
+      "duration_seconds": 2.8,
+      "loop": false
+    }
+  ],
+  [
+    "Fairground",
+    "sound-generation",
+    {
+      "text": "Passing fairground stall, spinning prize wheel rattles quickly and a small carnival bell rings twice. Isolated recording, clean tail. No music or speech.",
+      "duration_seconds": 2.1,
+      "loop": false
+    }
+  ],
+  [
+    "Paddle steamer",
+    "sound-generation",
+    {
+      "text": "Distant short two-tone steam whistle from a vintage paddle steamer with a slap of river water. Isolated recording, clean tail. No music or speech.",
+      "duration_seconds": 2.8,
+      "loop": false
+    }
+  ],
+  [
+    "Footy whistle",
+    "sound-generation",
+    {
+      "text": "Two short controlled blasts of an Australian rules footy umpire whistle, light outdoor stadium echo. Isolated recording, clean tail. No music or speech.",
+      "duration_seconds": 1.25,
+      "loop": false
+    }
+  ],
+  [
+    "Fetch",
+    "sound-generation",
+    {
+      "text": "Small excited friendly dog barks twice in a suburban garden while playing fetch. Isolated recording, clean tail. No music or speech.",
+      "duration_seconds": 1.25,
+      "loop": false
+    }
+  ],
+  [
+    "Chicken rush",
+    "sound-generation",
+    {
+      "text": "A quick flurry of hen wings with three very clear comic chicken clucks. Isolated recording, clean tail. No music or speech.",
+      "duration_seconds": 1.3,
+      "loop": false
+    }
+  ],
+  [
+    "Pool scoop",
+    "sound-generation",
+    {
+      "text": "Fast sweep of a net skimming through pool water, wet swish and droplets. Isolated recording, clean tail. No music or speech.",
+      "duration_seconds": 1.05,
+      "loop": false
+    }
+  ],
+  [
+    "Doll squeak",
+    "sound-generation",
+    {
+      "text": "A soft rubber toy squeaks twice at two different pitches, playful and cute. Isolated recording, clean tail. No music or speech.",
+      "duration_seconds": 0.9,
+      "loop": false
+    }
+  ],
+  [
+    "Red volley",
+    "sound-generation",
+    {
+      "text": "Five evenly spaced rapid rubber ball pops in a quick burst, punchy and light. Isolated recording, clean tail. No music or speech.",
+      "duration_seconds": 0.95,
+      "loop": false
+    }
+  ],
+  [
+    "Disco spin",
+    "sound-generation",
+    {
+      "text": "A brisk rhythmic vinyl record scratch with a sparkling rising disco glissando, game power up. Isolated recording, clean tail. No music or speech.",
+      "duration_seconds": 1.1,
+      "loop": false
+    }
+  ],
+  [
+    "Pit arrival",
+    "sound-generation",
+    {
+      "text": "A small racing go kart zips in from the left and brakes sharply to a complete stop with a short rubber tyre chirp. Engine pitch drops sharply. Isolated video game sound. No music or speech.",
+      "duration_seconds": 1.12,
+      "loop": false
+    }
+  ],
+  [
+    "Grid launch",
+    "sound-generation",
+    {
+      "text": "Close light go kart engine gives one short rev then takes off at speed past the microphone with a quick rubber chirp, rising pitch followed by a Doppler swoop. Isolated video game sound. No music or speech.",
+      "duration_seconds": 1.36,
+      "loop": false
+    }
+  ],
+  [
+    "Title glint",
+    "sound-generation",
+    {
+      "text": "Premium arcade racing title logo sound, an immediate air whoosh hits a punchy cinematic bass impact, then a short bright metallic shimmer rings out, playful and confident. Isolated video game sound. No music or speech.",
+      "duration_seconds": 1.08,
+      "loop": false
+    }
+  ],
+  [
+    "Flag wipe",
+    "sound-generation",
+    {
+      "text": "Single fast rush of air past the microphone with a race flag snapping in the wind, brisk menu transition swoosh. Isolated video game sound. No music or speech.",
+      "duration_seconds": 0.68,
+      "loop": false
+    }
+  ]
+]
